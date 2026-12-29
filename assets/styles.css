@@ -484,9 +484,36 @@ body.page-graph .page { max-width: 1280px; }
 .note-body pre a { text-decoration: none; }
 /* Mermaid：未渲染（含解析失败）时沿用代码块样式作为回退；渲染出 SVG 后去掉底色/边框，居中显示 */
 .note-body pre.mermaid:has(svg) {
+  position: relative; cursor: zoom-in;
   background: none; border: 0; padding: 0; overflow: visible; text-align: center;
 }
 .note-body pre.mermaid svg { display: inline-block; max-width: 100%; height: auto; }
+/* Mermaid 放大浏览：悬停显示「放大」按钮；查看器层级高于搜索面板 */
+.note-body pre.mermaid:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: var(--radius); }
+.mermaid-zoom {
+  position: absolute; top: 4px; right: 4px; padding: 2px 8px; cursor: pointer;
+  font: 400 12px/1.5 var(--mono); color: var(--muted); background: var(--bg);
+  border: 1px solid var(--line); border-radius: var(--radius); opacity: 0; transition: opacity 0.15s;
+}
+.note-body pre.mermaid:hover .mermaid-zoom,
+.note-body pre.mermaid:focus-within .mermaid-zoom,
+.mermaid-zoom:focus-visible { opacity: 1; }
+.mermaid-modal { position: fixed; inset: 0; z-index: 70; }
+.mermaid-modal[hidden] { display: none; }
+.mermaid-backdrop { position: absolute; inset: 0; background: var(--backdrop); }
+.mermaid-stage {
+  position: relative; display: flex; flex-direction: column; overflow: hidden;
+  margin: 24px auto; width: min(1400px, calc(100vw - 48px)); height: calc(100vh - 48px);
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.mermaid-toolbar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.mermaid-scale { min-width: 48px; text-align: center; font: 400 12px/1.6 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.mermaid-hint { margin-left: auto; font-size: 12px; color: var(--muted); }
+.mermaid-viewport { flex: 1; overflow: hidden; background: var(--surface); cursor: grab; touch-action: none; }
+.mermaid-viewport.is-dragging { cursor: grabbing; }
+.mermaid-canvas { transform-origin: 0 0; width: max-content; }
+.mermaid-canvas svg { display: block; }
+@media print { .mermaid-modal, .mermaid-zoom { display: none !important; } }
 /* 语法高亮（Pandoc skylighting 类名），暗色兼容 */
 .note-body .kw, .note-body .im, .note-body .cf, .note-body .pp { color: var(--syn-kw); }
 .note-body .st, .note-body .ch, .note-body .sc { color: var(--syn-str); }

@@ -458,6 +458,7 @@
   async function renderMermaid() {
     const nodes = [...document.querySelectorAll('.note-body pre.mermaid')];
     if (!nodes.length || typeof window.mermaid === 'undefined') return;
+    closeMermaidLightbox();
     window.mermaid.initialize({
       startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true,
       theme: 'base', themeVariables: mermaidThemeVariables(),
@@ -468,8 +469,153 @@
       if (node.dataset.src === undefined) node.dataset.src = node.textContent;
       node.textContent = node.dataset.src;
       node.removeAttribute('data-processed');
+      delete node.dataset.zoomReady;
     }
     try { await window.mermaid.run({ nodes }); } catch { /* 单图失败保留源码 */ }
+    decorateMermaid();
   }
   window.addEventListener('load', renderMermaid);
+
+  // ---------- Mermaid 放大浏览 ----------
+  // 渲染后给每张图加「放大」按钮与键盘入口；打开后克隆 svg 进全屏查看器：
+  // 适应窗口起始，滚轮以指针为中心缩放，拖拽平移，Esc / 背景 / 按钮关闭。
+  const zoomState = { scale: 1, x: 0, y: 0, w: 0, h: 0, trigger: null };
+  let mermaidModal = null;
+  function ensureMermaidModal() {
+    if (mermaidModal) return mermaidModal;
+    mermaidModal = document.createElement('div');
+    mermaidModal.className = 'mermaid-modal';
+    mermaidModal.id = 'mermaid-modal';
+    mermaidModal.hidden = true;
+    mermaidModal.innerHTML = `
+      <div class="mermaid-backdrop" data-mermaid-close></div>
+      <div class="mermaid-stage" role="dialog" aria-modal="true" aria-label="图放大查看">
+        <div class="mermaid-toolbar">
+          <button type="button" class="btn" data-zoom="out" aria-label="缩小">－</button>
+          <span class="mermaid-scale" aria-live="polite">100%</span>
+          <button type="button" class="btn" data-zoom="in" aria-label="放大">＋</button>
+          <button type="button" class="btn" data-zoom="reset">适应窗口</button>
+          <span class="mermaid-hint">滚轮缩放 · 拖拽平移 · Esc 关闭</span>
+        </div>
+        <div class="mermaid-viewport"><div class="mermaid-canvas"></div></div>
+      </div>`;
+    document.body.appendChild(mermaidModal);
+    const viewport = mermaidModal.querySelector('.mermaid-viewport');
+    const center = () => { const r = viewport.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
+    mermaidModal.addEventListener('click', (e) => {
+      if (e.target.closest('[data-mermaid-close]')) { closeMermaidLightbox(); return; }
+      const b = e.target.closest('[data-zoom]');
+      if (!b) return;
+      if (b.dataset.zoom === 'reset') zoomToFit();
+      else { const [cx, cy] = center(); zoomAt(b.dataset.zoom === 'in' ? 1.25 : 0.8, cx, cy); }
+    });
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const r = viewport.getBoundingClientRect();
+      zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    let drag = null;
+    viewport.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, ox: zoomState.x, oy: zoomState.y, id: e.pointerId };
+      viewport.setPointerCapture(e.pointerId);
+      viewport.classList.add('is-dragging');
+    });
+    viewport.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      zoomState.x = drag.ox + (e.clientX - drag.x);
+      zoomState.y = drag.oy + (e.clientY - drag.y);
+      applyZoom();
+    });
+    const endDrag = (e) => {
+      if (drag && e.pointerId === drag.id) { drag = null; viewport.classList.remove('is-dragging'); }
+    };
+    viewport.addEventListener('pointerup', endDrag);
+    viewport.addEventListener('pointercancel', endDrag);
+    document.addEventListener('keydown', (e) => {
+      if (mermaidModal.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeMermaidLightbox(); }
+      else if (e.key === '+' || e.key === '=') { e.preventDefault(); const [cx, cy] = center(); zoomAt(1.25, cx, cy); }
+      else if (e.key === '-') { e.preventDefault(); const [cx, cy] = center(); zoomAt(0.8, cx, cy); }
+      else if (e.key === 'Tab') {
+        // 焦点圈：查看器内只有工具栏按钮
+        const focusables = [...mermaidModal.querySelectorAll('button')];
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+    window.addEventListener('resize', () => { if (!mermaidModal.hidden) zoomToFit(); });
+    return mermaidModal;
+  }
+  function applyZoom() {
+    const canvas = mermaidModal.querySelector('.mermaid-canvas');
+    canvas.style.transform = `translate(${zoomState.x}px, ${zoomState.y}px) scale(${zoomState.scale})`;
+    mermaidModal.querySelector('.mermaid-scale').textContent = `${Math.round(zoomState.scale * 100)}%`;
+  }
+  function zoomToFit() {
+    const r = mermaidModal.querySelector('.mermaid-viewport').getBoundingClientRect();
+    const s = Math.max(0.05, Math.min((r.width - 48) / zoomState.w, (r.height - 48) / zoomState.h, 1));
+    zoomState.scale = s;
+    zoomState.x = (r.width - zoomState.w * s) / 2;
+    zoomState.y = (r.height - zoomState.h * s) / 2;
+    applyZoom();
+  }
+  function zoomAt(factor, cx, cy) {
+    const next = Math.min(8, Math.max(0.05, zoomState.scale * factor));
+    const k = next / zoomState.scale;
+    zoomState.x = cx - (cx - zoomState.x) * k;
+    zoomState.y = cy - (cy - zoomState.y) * k;
+    zoomState.scale = next;
+    applyZoom();
+  }
+  function openMermaidLightbox(svg, trigger) {
+    const modal = ensureMermaidModal();
+    const clone = svg.cloneNode(true);
+    const vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
+    zoomState.w = vb[2] || svg.getBoundingClientRect().width;
+    zoomState.h = vb[3] || svg.getBoundingClientRect().height;
+    clone.removeAttribute('width');
+    clone.removeAttribute('height');
+    // 保留内联 style：mermaid 把配色变量（--_mb 等）写在那里，删掉会退成黑块
+    clone.style.width = `${zoomState.w}px`;
+    clone.style.height = `${zoomState.h}px`;
+    clone.style.maxWidth = 'none';
+    modal.querySelector('.mermaid-canvas').replaceChildren(clone);
+    zoomState.trigger = trigger;
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    zoomToFit();
+    modal.querySelector('[data-zoom="reset"]').focus();
+  }
+  function closeMermaidLightbox() {
+    if (!mermaidModal || mermaidModal.hidden) return;
+    mermaidModal.hidden = true;
+    document.body.classList.remove('modal-open');
+    if (zoomState.trigger && typeof zoomState.trigger.focus === 'function') zoomState.trigger.focus();
+  }
+  function decorateMermaid() {
+    for (const pre of document.querySelectorAll('.note-body pre.mermaid')) {
+      if (!pre.querySelector('svg') || pre.dataset.zoomReady === '1') continue;
+      pre.dataset.zoomReady = '1';
+      pre.tabIndex = 0;
+      pre.setAttribute('role', 'button');
+      pre.setAttribute('aria-label', '放大查看此图');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'mermaid-zoom';
+      button.textContent = '放大';
+      button.setAttribute('aria-label', '放大查看此图');
+      pre.appendChild(button);
+      button.addEventListener('click', (e) => { e.stopPropagation(); openMermaidLightbox(pre.querySelector('svg'), button); });
+      pre.addEventListener('click', (e) => {
+        if (e.target.closest('.mermaid-zoom')) return;
+        openMermaidLightbox(pre.querySelector('svg'), pre);
+      });
+      pre.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMermaidLightbox(pre.querySelector('svg'), pre); }
+      });
+    }
+  }
 })();
