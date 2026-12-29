@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenClaw 体验调研 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">OpenClaw 体验调研</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.944Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="openclaw-体验调研">OpenClaw 体验调研</h2>
+<p>调研日期：2026-10-23。目标：评估「在手机上与电脑里的 pi
+会话交互」的方案。立项与任务见 OpenClaw 工作台。</p>
+<h3 id="定位">定位</h3>
+<ul>
+<li>开源（MIT）个人 AI 助理平台，OpenClaw Foundation（独立
+501(c)(3)）维护，无托管服务、无付费层、无
+token；状态/记忆/凭据全在自己硬件上。</li>
+<li>出身：Peter Steinberger 为空间龙虾助理 Molty 而建；README 特别致谢
+Mario Zechner 的 pi。pi 官方 README（sdk/rpc 一节）也反向引用 OpenClaw
+作为 real-world integration。</li>
+<li>遥测极轻：默认每天一次版本检查，匿名统计
+opt-in，`update.checkOnStart: false` 可全关。</li>
+</ul>
+<h3 id="架构gateway-为核心">架构（Gateway 为核心）</h3>
+<ul>
+<li><a
+href="https://docs.openclaw.ai/gateway">Gateway</a>：本地控制面（会话、工具、事件、渠道连接），常驻
+Mac/Linux/Windows；`openclaw gateway install` 装 launchd/systemd
+服务。</li>
+<li>客户端：Web <a
+href="https://docs.openclaw.ai/web/control-ui">Control
+UI</a>（dashboard）、CLI、TUI、macOS 菜单栏 app、<a
+href="https://docs.openclaw.ai/platforms/ios">iOS app</a>（App Store，需
+iOS/iPadOS 26.2+）、<a
+href="https://docs.openclaw.ai/platforms/android">Android
+app</a>（Google Play + APK sideload）、Apple
+Watch（独立语音节点）。</li>
+<li><a
+href="https://docs.openclaw.ai/channels">渠道</a>（20+）：Telegram（最快，只要
+bot token）、WhatsApp（QR
+配对）、iMessage（imsg）、Signal、Discord、Slack、Teams、Line、Matrix、IRC；中文生态：飞书（官方插件）、QQ
+bot（官方插件）、微信（external
+openclaw-weixin）、企业微信（external）。</li>
+<li><a
+href="https://docs.openclaw.ai/nodes">nodes</a>：伴随设备（iOS/Android/macOS/headless），向
+Gateway 暴露 camera/screen/location/voice wake/Talk mode 等命令面；手机
+app 断线时有持久 outbox（≤50 条，48h 过期）。</li>
+</ul>
+<h3 id="agent-runtime-体系与-pi-的关系重点">Agent runtime 体系（与 pi
+的关系，重点）</h3>
+<ul>
+<li>内置 embedded runtime 是 `openclaw`；**`pi` 现在只是 deprecated
+alias**（兼容 v2026.5.22 及更早配置）。OpenClaw 从 pi 起家后已内部化，仅
+`@earendil-works/pi-tui` 仍作为 TUI 渲染依赖保留。</li>
+<li>其他 harness：`codex` app-server（`openai/*`
+模型订阅）、`copilot`、`muse` 插件 harness；`claude-cli` CLI
+backend（复用 Claude Code 登录跑 `anthropic/*`）；Claude Code/Gemini
+CLI/OpenCode/Cursor/Droid 等外部 harness 走 ACP/acpx。</li>
+<li>**Pi 会话发现（本次需求的核心）**：bundled ACPX 插件默认发现 pi 的
+JSONL 会话存储——覆盖项目级与全局 settings.json 的 session 目录，及
+`PI<sub>CODINGAGENTDIR</sub>` / `PI<sub>CODINGAGENTSESSIONDIR</sub>`
+覆盖。本机即 `~/.pi/agent/sessions/`（按项目分目录，已确认存在）。
+<ul>
+<li>只读目录：节点 advertise `acpx.pi.sessions.list.v1` /
+`acpx.pi.sessions.read.v1`，Control UI 的 sessions
+侧边栏按主机→项目分组显示。</li>
+<li>终端恢复：pi CLI 可用时 advertise `acpx.pi.terminal.resume.v1`，row
+menu 一键在**拥有该会话的终端**里 `pi –session &lt;id&gt;`
+恢复（allowlisted duplex PTY relay，非任意命令执行）。</li>
+<li>导入：`openclaw sessions import pi &lt;id&gt;` 把转录复制进 OpenClaw
+会话库（drafts，可再同步增量；但那是 OpenClaw runtime 续聊，不接管原 pi
+会话）。</li>
+</ul></li>
+<li>Android app 的 sessions sidebar 原生支持 session catalogs 轮询（2
+分钟刷新）；iOS 端对 Pi catalog 的可见性待实测。</li>
+</ul>
+<h3 id="上手体验文档口径">上手体验（文档口径）</h3>
+<ul>
+<li>安装：`curl -fsSL <a
+href="https://openclaw.ai/install.sh">https://openclaw.ai/install.sh</a>
+| bash`（自动 provision Node 24.16+ / 26.1+，推荐 26）；或 `npm install
+-g openclaw@latest –allow-scripts=openclaw`。</li>
+<li>5 分钟路径：`npx openclaw@latest` → onboarding 向导（可复用现有
+Claude Code/Codex CLI 登录或 API key）→ `openclaw dashboard`。</li>
+<li>手机：装 app → 配对 Gateway（LAN 或 tailnet 发现，setup code 配对）→
+Chat/语音/审批/文件附件/相机/屏幕快照。</li>
+<li>安全默认（<a
+href="https://docs.openclaw.ai/gateway/security">security</a>）：Gateway
+绑 loopback；未知 DM 发送者收到 pairing code（`openclaw pairing approve
+&lt;channel&gt; &lt;code&gt;`）；群组 allowlist + mention
+gate；`openclaw doctor` 一键查漂移；沙箱可选；远程暴露有 exposure
+runbook（Tailscale Funnel 需 password mode）。</li>
+<li>横向能力：cron/automations、memory 体系、skills、ClawHub
+插件市场、multi-user、cloud workers、session share。</li>
+</ul>
+<h3 id="与手机-电脑-pi-会话需求的匹配结论">与「手机 ↔︎ 电脑 pi
+会话」需求的匹配结论</h3>
+<ol>
+<li>只读浏览 + 终端恢复：手机/浏览器 Control UI 看 Pi catalog，点 row 在
+Mac 终端恢复 `pi –session`——原生支持，默认开启。</li>
+<li>手机上直接续聊 pi 会话：OpenClaw 不把 pi CLI 当 runtime 接管；要么
+import 转录后用 openclaw runtime 续聊（fork 语义），要么把 OpenClaw
+自身助理当日常入口、pi 编码会话留在终端。</li>
+<li>替代视角：OpenClaw 的 openclaw runtime 本就是 pi 的直系演化，手机 IM
+聊天 + 电脑工具执行体验完整；pi TUI 深度编码仍走终端。</li>
+</ol>
+<h3 id="本机适配注意">本机适配注意</h3>
+<ul>
+<li>devbox node v24.11.1 不满足 24.16+/26.1+ 要求；用 installer 自带
+Node provision，勿混用 devbox Node。</li>
+<li>iOS app 要求 iOS/iPadOS 26.2+，先确认手机系统版本。</li>
+<li>Gateway 常驻方案：macOS 菜单栏 app 或 `openclaw gateway
+install`（launchd）。</li>
+</ul>
+<h3 id="出处">出处</h3>
+<ul>
+<li>GitHub README: <a
+href="https://github.com/OpenClaw/OpenClaw">https://github.com/OpenClaw/OpenClaw</a>
+（2026-10-23 抓取）</li>
+<li>Agent runtimes: <a
+href="https://docs.openclaw.ai/concepts/agent-runtimes">https://docs.openclaw.ai/concepts/agent-runtimes</a></li>
+<li>Node session catalogs（Pi/OpenCode 会话）: <a
+href="https://docs.openclaw.ai/nodes/session-catalogs">https://docs.openclaw.ai/nodes/session-catalogs</a></li>
+<li>CLI backends: <a
+href="https://docs.openclaw.ai/gateway/cli-backends">https://docs.openclaw.ai/gateway/cli-backends</a></li>
+<li>Getting started: <a
+href="https://docs.openclaw.ai/start/getting-started">https://docs.openclaw.ai/start/getting-started</a></li>
+<li>iOS / Android / Nodes / Security / Channels
+各页（docs.openclaw.ai，2026-10-23 抓取，存
+/tmp/openclaw-research/）</li>
+</ul>
+<h3 id="关联">关联</h3>
+<ul>
+<li>立项与任务：OpenClaw 工作台</li>
+<li>入口：Wiki 总览</li>
+</ul>
+<p>2026-10-27 配置探索补记（provider 行为面 + NIX
+运维教训，耐久）：GLM-5.3 thinking ladder=low|high|max 且默认
+max，medium/high 同映射 reasoning<sub>effort</sub> high（GLM-5.2 为 off
+默认、low/high→high、max→max）。DeepSeek：deepseek-chat/deepseek-reasoner
+已于 2026-07-24 退役；现役 deepseek/deepseek-flash（V4.1
+Flash，text+image，旧 V4 id 自动路由至此计费）与
+deepseek-v4-pro；官方接入走 @openclaw/deepseek-provider
+插件（DEEPSEEK<sub>APIKEY</sub> env 鉴权、baseUrl api.deepseek.com、V4
+thinking 会话 reasoning<sub>content</sub> 由插件 backfill，跨 provider
+续聊免 <em>new）。fastMode 与 thinking 正交：fast 是 per-provider
+速度档位（OpenAI service<sub>tier</sub> / Anthropic speed=fast / minimax
+高速改名等），无档位 provider 上可能 no-op。thinking 解析序：消息内联
+&gt; 会话覆盖 &gt; per-agent 默认 &gt; per-agent model params &gt; 共享
+model params &gt; agents.defaults.thinkingDefault &gt; provider
+默认。NIX 运维教训：Control UI 浏览模型目录会触发 gateway 把 provider
+插件自动装进 ~</em>.openclaw/npm/projects/（运行时区）；直接删副本会让
+config<sub>machinestate</sub>.plugins.installedIndex 的失效
+installRecords 使 deferred-plugin-migration 永久 pending——NIX 门禁禁用
+update repair/doctor –fix，registry –refresh 不清
+installRecords；收敛路径=停 gateway 后 sqlite 摘除该 installRecord + 删
+migration<sub>runs</sub> pending
+行（背后通常无真实插件数据），重启即净。</p>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

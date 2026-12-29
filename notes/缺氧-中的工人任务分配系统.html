@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>《缺氧》中的工人任务分配系统 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">《缺氧》中的工人任务分配系统</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.942Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="读云风的工人任务分配系统之后">读云风的<a
+href="https://blog.codingnow.com/2024/07/task_system.html#more">工人任务分配系统</a>之后
+<span class="tag" data-tag-name="ide"><span
+class="smallcaps">ide</span></span> <span class="tag"
+data-tag-name="apollo"><span class="smallcaps">apollo</span></span></h2>
+<h3 id="名词定义">名词定义</h3>
+<h4 id="工人">工人</h4>
+<p>在模拟建造游戏里，玩家控制“基地”的整体，“工人”就像丰巢的工蜂，可以灵活地处理各项事务。</p>
+<h4 id="任务">任务</h4>
+<p>玩家规定或由游戏系统自发生成的，需要由工人完成的事情。任务由行为和对象构成。任务有位置属性。一个任务可以被拆分成多个子任务，一个大任务的各项子任务不一定需要连续完成，也不一定需要同一个工人完成。</p>
+<h3 id="设计">设计</h3>
+<h4 id="任务队列">任务队列</h4>
+<p>每个工人有自己的任务队列，不同工人的任务队列中可能包含相同的任务，新任务生成时，会插入所有可达该任务位置的工人的任务队列中。</p>
+<ol>
+<li><p>相同任务的处理</p>
+<ul>
+<li>有些任务允许多个工人同时进行，比如挖掘或采集，因此这些工人可以同时进行该任务，多个工人同时进行一项任务消耗的时间比一个工人进行该任务消耗的时间短。</li>
+<li>有些任务不允许多个工人同时进行，或者允许同时进行的人数有限制，当人数达到限制时，其他工人的队列中的该任务会被取消或中止。</li>
+</ul></li>
+</ol>
+<h4 id="任务取消和任务中止">任务取消和任务中止</h4>
+<p>任务在工人的队列中等待被执行时，任务可以被取消。
+任务正在被工人执行时，如果有特殊优先级的任务插入，可能导致正在进行的任务中止。此时，任务执行的进度有可能保留，也有可能被丢弃。</p>
+<h4 id="工人的决策">工人的决策</h4>
+<p>当新的任务被插入到工人的任务队列时，会按照优先级把任务插入到队列中的某个位置。同一个任务对于不同的工人而言，优先级有可能不同，影响因素有：</p>
+<ul>
+<li>预设的“类型权重”，不同类型的任务有不同的预设权重；</li>
+<li>玩家为该任务对象设定的“对象权重”；</li>
+<li>不同的工人有不同的属性、性格、能力，因此工人对任务有一个“偏好权重”；</li>
+<li>工人应该优先完成距离自己比较近的任务，因此对于不同位置的工人，任务有一个“位置权重”；</li>
+<li>生死攸关的任务应该以最高优先级执行，因此有一个“特殊优先级”；</li>
+</ul>
+<p>任务队列是一个优先队列，任务在队列中的顺序会队列中的元素发生变化时重新计算。</p>
+<h2 id="llm-释读-2026-10-12-pi">LLM 释读 (2026-10-12 · pi)</h2>
+<h3 id="释读">释读</h3>
+<p>这套设计的核心选择是把「任务」建模为可复制的队列条目：同一个任务
+同时存在于多个工人的队列里，而不是一条中心化调度链。本质上是把
+「任务生成」与「执行决策」解耦——调度不是单一引擎，而是每个工人
+对自己队列的独立优先级重排；四类权重（类型/对象/偏好/位置）加一个
+「特殊优先级」作为打破常规排序的最高级别，共同构成每个工人的局部
+视点。「任务可数：可并行 vs 人数受限」的区分是这套系统真正保住
+物理性的地方——挖掘队列人数耗尽即停手，资格类任务天然排他。</p>
+<h3 id="关联">关联</h3>
+<ul>
+<li>模拟建造系统 —— 同为 apollo ide
+的模拟建造设计，可对照其「地板/建筑」初始化链</li>
+<li><a href="/notes/axon框架机制.html">Axon框架机制</a> ——
+CQRS/命令总线侧，与本设计「执行决策在执行侧重新排序」语义相通</li>
+</ul>
+<h3 id="反例-边界">反例 / 边界</h3>
+<ul>
+<li>「任务有位置属性」对纯逻辑型任务（谈判、对话）会退化为伪需求；那时「位置权重」需要重新抽象为「协作权重」。</li>
+<li>权重的合成方式（加法 vs 乘法 vs
+投票）未讨论——若是乘法，「特殊优先级」可能根本不需要单独存在。</li>
+<li>所有权重持平且工人数 ≈
+任务数时，队列排序几乎随机——玩家可能会将其视为不公而非机会均等。</li>
+</ul>
+<h3 id="追问">追问</h3>
+<ul>
+<li>「特殊优先级」在 PQueue API 下是否只是 lexicographic 扩展？若统一成
+(priority, tiebreak) 元组它还会破坏优先队列性质吗？</li>
+<li>任务中止时「其它工人队列里的相同任务」应同步取消吗？若不取消，会不会有两个工人在同一目标上重复劳动？</li>
+</ul>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

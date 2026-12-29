@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>org-ql 冷扫延迟爬升：根因与治理（2026-11-12） · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">org-ql 冷扫延迟爬升：根因与治理（2026-11-12）</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.946Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><p>Su MCP 的 generic org-ql 查询每次都要对全库 793 个文件做逐文件冷扫
+（干净基线实测 16s、触发 10 次 GC），叠加负载后冲到 38–85s 被 server 55s
+看门狗杀掉、重试从头再扫，形成延迟爬升与 err 风暴；治理 = 默认扫描面
+剔除陈年子目录 + 40s 扫描预算部分返回（darwin 仓 commit 5d72666）。</p>
+<h3 id="现象2026-11-12-eval-traffic.log">现象（2026-11-12
+eval-traffic.log）</h3>
+<p>09:18 冷查询 12.9s → 12:13 21.7s → 14:41–14:46 连发 38.5/56.9/85.3s
+（3 条 &gt;55s 记 err，messages-tail 有 connection broken ×2）→ 15:20
+回落 18.7s（与 dashboard 211 文件全刷重叠）。心跳查询（todo: 任务面，同
+query）走 memo 命中，全天基本 10–130ms——慢的只有「新 query 首扫」。</p>
+<h3 id="根因链全部实测">根因链（全部实测）</h3>
+<ol>
+<li>generic（无 todo:）查询对 <code>su-mcp-org-ql--query-files</code>
+全库 793 文件 （4.9MB 正文）逐文件
+=find-file-noselect+org-ql-select+kill-buffer~， org-element 缓存随
+buffer 回收全丢，下轮重付。干净 daemon 实测： 16s、10 次 GC（64MB 阈值 →
+解析 churn ≈640MB）、~20ms/文件； 6 个 &gt;100KB 大文件单文件数百
+ms。</li>
+<li>爬升是负载叠加不是 daemon 单调老化：dashboard 211 文件全量刷新
+（10–13s）与多 agent 写风暴把 16–21s 推到 38–85s；15:20
+回落证明可逆。</li>
+<li>放大器——看门狗互杀：&gt;55s（EMACS<sub>EVALTIMEOUTMS</sub>）的 eval
+被 server.mjs 杀 → daemon 侧中断 → 扫描作废、memo 未落 →
+重试从头再扫。</li>
+<li>memo 按 (file,query) 命中后极快（1s 级），但每个新 query 必付一次
+全库冷扫；写活跃期 mtime 失效也拖慢心跳（848ms–4.6s）。</li>
+</ol>
+<h3
+id="治理modulesemacssudarwin-仓-commit-5d726662026-11-12">治理（modules/emacs/su，darwin
+仓 commit 5d72666，2026-11-12）</h3>
+<ul>
+<li>generic 默认扫描面剔除 ~dailies/ refs/ archive/~（找节点级内容走
+<code
+class="verbatim">su-mcp-roam-search=，db 查询毫秒级）；QUERY 带 =scope:all</code>
+显式全库， 作用域 token 编译前滤除。</li>
+<li>新鲜扫描 40s 预算（低于 55s 看门狗）：超限返回部分结果（partial/
+skipped 字段），已扫文件照常落 memo，同查询下一轮自动补扫。</li>
+<li><code class="verbatim">su-mcp-org-collect</code> 从整库批扫改为经
+memo 逐文件扫描，复用同预算。</li>
+<li>hits-for 拆出 memo-lookup，(t …)
+包装区分「新鲜空命中」与未命中。</li>
+</ul>
+<p>验证：run-tests 18 套件（pi-test 新增 6 例）+ roam-smoke 28 +
+check.sh （tangle/arity 双射）全过。</p>
+<p>部署验收（2026-11-12 deploy 后 daemon 实测）：默认面 794→288 文件；
+generic 冷扫 13s（partial=false），同 query 重跑 memo 命中 0s；
+scope:all 全库 794 文件 17s；预算压 0 时 partial=true、skipped=288；
+org-collect 首扫 288 文件命中 20、重跑
+0s。全字段形态正确，治理闭环。</p>
+<h3 id="运维坑同日实证">运维坑（同日实证）</h3>
+<ul>
+<li><code class="verbatim">emacsclient -s</code> 传 socket
+*目录*路径而不是 socket 名时连不上，会兜底 exec 拉起一个新 daemon（多
+daemon 风险：抢 org-roam.db、污染 recentf）。 Su daemon 的 socket 名固定
+<code
+class="verbatim">emacs=（EMACS_SOCKET_NAME），连 daemon 用  =emacsclient -s emacs=；排查 daemon 状态一律先 =emacs-pid</code>
+确认身份。</li>
+<li>daemon 身份判别用 <code class="verbatim">(emacs-pid)</code> + <code
+class="verbatim">before-init-time</code> 算 uptime，别凭 buffer
+数猜。</li>
+<li>eval-traffic.log 的 start/done 时间戳成对出现可还原「串行排队」：
+上条 done 时刻 == 下条 start 时刻。</li>
+</ul>
+<h3 id="关联">关联</h3>
+<ul>
+<li>Darwin 环境工作台（任务来源与部署通道 nu ops.nu deploy）</li>
+<li><a href="/notes/su-emacs-性能基线-p1.html">Su Emacs
+性能基线（P1）</a>（启动期测量，本次补运行期 org-ql 面）</li>
+<li><a href="/notes/su-emacs-发行版-设计规格-v2.html">Su Emacs
+发行版：设计规格（v2）</a>（su-mcp 原语层设计宿主）</li>
+</ul>
+<h3 id="来源">来源</h3>
+<ul>
+<li>会话：pi 2026-11-12（Darwin 环境工作台 org-ql 性能立项挑单）</li>
+<li>证据：~/.config/emacs/var/eval-traffic.log + daemon 内 profiler
+实测</li>
+<li>代码：~/.config/darwin/modules/emacs/su/modules/tools/pi.org（commit
+5d72666）</li>
+</ul>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

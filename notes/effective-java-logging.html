@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Effective Java Logging · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">Effective Java Logging</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.942Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="effective-java-logging"><a
+href="https://foojay.io/today/effective-java-logging/">Effective Java
+Logging</a></h2>
+<p>文章讨论了 SLF4J 和 Logback 一起使用的最佳实践。</p>
+<h3 id="使用-slf4j-作为日志门面">使用 SLF4J 作为日志门面</h3>
+<h3 id="高效配置">高效配置</h3>
+<ol>
+<li>使用外部配置；</li>
+<li>定义 PatternLayout 来提升性能；</li>
+<li>为不同的环境编写不同的配置；</li>
+</ol>
+<h3 id="恰当的日志级别">恰当的日志级别</h3>
+<ul>
+<li>TRACE:: 追踪具体的控制流，在开发阶段记录程序的每一步操作；</li>
+<li>DEBUG::
+实现的细节，在开发和测试过程中帮助程序员了解程序运行的状态；</li>
+<li>INFO:: 程序正常运行过程中的常规事件；</li>
+<li>WARNING::
+记录不关键的错误，如缺少配置文件但可以以缺省值继续运行、使用了过时的 API
+等；</li>
+<li>ERROR::
+需要注意的错误，程序遇到了问题，但不影响系统整体的运行，比如处理请求的过程中抛出异常；</li>
+<li>FATAL:: 致命错误，程序无法继续运行，需要立即处理；</li>
+</ul>
+<h3 id="有意义的日志消息">有意义的日志消息</h3>
+<ul>
+<li>包含上下文数据，如事务 ID 或会话上下文 ID 等；</li>
+<li>言简意赅的文本；</li>
+</ul>
+<h3 id="延迟计算">延迟计算</h3>
+<ul>
+<li>使用占位符（ <code class="verbatim">{}</code>
+）避免字符串拼接；</li>
+<li>使用 lambda 表达式延迟计算动态参数；</li>
+</ul>
+<h3
+id="始终记录完整的包含堆栈的异常">始终记录完整的，包含堆栈的异常</h3>
+<h4 id="避免如下操作">避免如下操作</h4>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="co">// some code that throws an exception</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span><span class="bu">Exception</span> e<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    logger<span class="op">.</span><span class="fu">error</span><span class="op">(</span><span class="st">&quot;An unexpected error occurred: &quot;</span> <span class="op">+</span> e<span class="op">.</span><span class="fu">getMessage</span><span class="op">());</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3
+id="实现异步日志记录来提高应用程序性能">实现异步日志记录来提高应用程序性能</h3>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode xml"><code class="sourceCode xml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">configuration</span>&gt;</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  &lt;<span class="kw">appender</span> <span class="ot">name=</span><span class="st">&quot;ASYNC&quot;</span> <span class="ot">class=</span><span class="st">&quot;ch.qos.logback.classic.AsyncAppender&quot;</span>&gt;</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">appender-ref</span> <span class="ot">ref=</span><span class="st">&quot;FILE&quot;</span> /&gt;</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  &lt;/<span class="kw">appender</span>&gt;</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  &lt;<span class="kw">appender</span> <span class="ot">name=</span><span class="st">&quot;FILE&quot;</span> <span class="ot">class=</span><span class="st">&quot;ch.qos.logback.core.FileAppender&quot;</span>&gt;</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">file</span>&gt;application.log&lt;/<span class="kw">file</span>&gt;</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">encoder</span>&gt;</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>      &lt;<span class="kw">pattern</span>&gt;%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n&lt;/<span class="kw">pattern</span>&gt;</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    &lt;/<span class="kw">encoder</span>&gt;</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  &lt;/<span class="kw">appender</span>&gt;</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  &lt;<span class="kw">root</span> <span class="ot">level=</span><span class="st">&quot;INFO&quot;</span>&gt;</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">appender-ref</span> <span class="ot">ref=</span><span class="st">&quot;ASYNC&quot;</span> /&gt;</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  &lt;/<span class="kw">root</span>&gt;</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">configuration</span>&gt;</span></code></pre></div>
+<h3 id="控制日志记录的粒度">控制日志记录的粒度</h3>
+<p>避免在一个控制流的分支记录多笔日志。</p>
+<h3
+id="为日志文件配置轮转并监控日志文件的体积">为日志文件配置轮转，并监控日志文件的体积</h3>
+<p>避免磁盘空间耗尽影响应用程序运行。</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode xml"><code class="sourceCode xml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">appender</span> <span class="ot">name=</span><span class="st">&quot;FILE&quot;</span> <span class="ot">class=</span><span class="st">&quot;ch.qos.logback.core.rolling.RollingFileAppender&quot;</span>&gt;</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  &lt;<span class="kw">rollingPolicy</span> <span class="ot">class=</span><span class="st">&quot;ch.qos.logback.core.rolling.TimeBasedRollingPolicy&quot;</span>&gt;</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">fileNamePattern</span>&gt;logs/myapp-%d{yyyy-MM-dd}.%i.log&lt;/<span class="kw">fileNamePattern</span>&gt;</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">maxHistory</span>&gt;30&lt;/<span class="kw">maxHistory</span>&gt;</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">timeBasedFileNamingAndTriggeringPolicy</span> <span class="ot">class=</span><span class="st">&quot;ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP&quot;</span>&gt;</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>      &lt;<span class="kw">maxFileSize</span>&gt;100MB&lt;/<span class="kw">maxFileSize</span>&gt;</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    &lt;/<span class="kw">timeBasedFileNamingAndTriggeringPolicy</span>&gt;</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  &lt;/<span class="kw">rollingPolicy</span>&gt;</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="co">&lt;!-- ... --&gt;</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">appender</span>&gt;</span></code></pre></div>
+<h3 id="保护敏感信息">保护敏感信息</h3>
+<p>使用过滤器或自定义的转换器，避免敏感信息被输出到日志文件中。</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode java"><code class="sourceCode java"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>log<span class="op">.</span><span class="fu">info</span><span class="op">(</span><span class="st">&quot;Processing payment with card: {}&quot;</span><span class="op">,</span> <span class="fu">maskCreditCard</span><span class="op">(</span>creditCardNumber<span class="op">));</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span> <span class="bu">String</span> <span class="fu">maskCreditCard</span><span class="op">(</span><span class="bu">String</span> creditCardNumber<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> length <span class="op">=</span> creditCardNumber<span class="op">.</span><span class="fu">length</span><span class="op">();</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">&lt;</span> <span class="dv">4</span><span class="op">)</span> <span class="cf">return</span> <span class="st">&quot;Invalid number&quot;</span><span class="op">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="st">&quot;****-****-****-&quot;</span> <span class="op">+</span> creditCardNumber<span class="op">.</span><span class="fu">substring</span><span class="op">(</span>length <span class="op">-</span> <span class="dv">4</span><span class="op">);</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h3 id="结构化日志">结构化日志</h3>
+<p>使用 JSON
+等机器可读的格式，便于在日志管理系统中更好地检索和索引。</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode xml"><code class="sourceCode xml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>&lt;<span class="kw">configuration</span>&gt;</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  &lt;<span class="kw">appender</span> <span class="ot">name=</span><span class="st">&quot;JSON_CONSOLE&quot;</span> <span class="ot">class=</span><span class="st">&quot;ch.qos.logback.core.ConsoleAppender&quot;</span>&gt;</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">encoder</span> <span class="ot">class=</span><span class="st">&quot;net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder&quot;</span>&gt;</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>      &lt;<span class="kw">providers</span>&gt;</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">timestamp</span>&gt;</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>          &lt;<span class="kw">timeZone</span>&gt;UTC&lt;/<span class="kw">timeZone</span>&gt;</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        &lt;/<span class="kw">timestamp</span>&gt;</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">version</span> /&gt;</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">logLevel</span> /&gt;</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">threadName</span> /&gt;</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">loggerName</span> /&gt;</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">message</span> /&gt;</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">context</span> /&gt;</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>        &lt;<span class="kw">stackTrace</span> /&gt;</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>      &lt;/<span class="kw">providers</span>&gt;</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>    &lt;/<span class="kw">encoder</span>&gt;</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  &lt;/<span class="kw">appender</span>&gt;</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>  &lt;<span class="kw">root</span> <span class="ot">level=</span><span class="st">&quot;info&quot;</span>&gt;</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    &lt;<span class="kw">appender-ref</span> <span class="ot">ref=</span><span class="st">&quot;JSON_CONSOLE&quot;</span> /&gt;</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  &lt;/<span class="kw">root</span>&gt;</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">configuration</span>&gt;</span></code></pre></div>
+<h3 id="关联日志和监控报警工具">关联日志和监控报警工具</h3>
+<h3 id="中心化的日志">中心化的日志</h3>
+<p>在分布式环境中，使用中心化的日志服务收集系统中的日志。</p>
+<h3 id="增强的日志工具">增强的日志工具</h3>
+<p>使用切面、装饰器、注解处理器、代码生成器等，实现以声明式方式定义日志的能力。</p>
+<h2 id="关联">关联</h2>
+<ul>
+<li><a href="/notes/axon框架机制.html">Axon框架机制</a></li>
+</ul>
+</div>
+</article><section class="backlinks"><h2>反向链接</h2><ul><li><a href="/notes/axon框架机制.html">Axon框架机制</a></li></ul></section>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

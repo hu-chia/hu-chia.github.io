@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>通用多项式化简算法 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">通用多项式化简算法</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.942Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><p>目标：学习<a
+href="https://github.com/inewell/polynomial">Java的多项式算法库</a>，实现一种通用的多项式化简算法，并把它应用在游戏业务的数值计算中。</p>
+<p>我们的业务场景实质上只有四则运算，因此涉及到的所有数都是有理数。这就可以很大程度上简化这个运算。
+应该以树的形式表示和存储多项式，树的每一个节点都代表一个子多项式，简化根多项式是一个递归运算的过程。</p>
+<p>有一些情况：</p>
+<ol>
+<li>不含未知数的多项式可以很容易地简化为分数；</li>
+<li>把多项式展开，展开后多项式会变成一个只有分数和加减法的式子；</li>
+<li>通分后，分子和分母都不含分数；</li>
+<li>合并同类项；</li>
+<li>消去加法的零和乘法的一；</li>
+</ol>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

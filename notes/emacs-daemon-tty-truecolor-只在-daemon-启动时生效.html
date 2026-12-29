@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emacs daemon TTY truecolor 只在 daemon 启动时生效 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">Emacs daemon TTY truecolor 只在 daemon 启动时生效</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.944Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="结论">结论</h2>
+<p>Emacs 30 只在 daemon 进程*启动时*读环境变量 <code>COLORTERM</code>
+决定 tty frame 是否 24-bit 色；daemon 启动后 <code
+class="verbatim">(setenv)</code> 或 client（~emacsclient -t~）环境里的
+<code>COLORTERM</code> 都不会生效（2026-10-16 实验矩阵验证）。</p>
+<p>launchd 拉起的 Emacs daemon（darwin 仓
+<code>modules/emacs/default.nix</code> 的 emacsDaemon wrapper）缺
+<code>COLORTERM~，导致 herdr/ghostty 里 ~emacsclient -t</code> 的 TUI
+全部退化为 256 色近似：选区 <code>#29242a</code> 被量化为色号
+17（~#00005f~）。</p>
+<h2 id="修复">修复</h2>
+<p>wrapper 内 <code
+class="verbatim">export COLORTERM=truecolor=；需 =nu ops.nu deploy</code>
++ <code class="verbatim">nu ops.nu emacs-restart</code> 生效（daemon
+不重启不生效，见结论）。</p>
+<h2 id="取证方法">取证方法</h2>
+<p><code class="verbatim">script(1)</code> 伪终端 + 解析 TUI 输出的 SGR
+序列（~38;5;N~ = 256 色， <code>38;2;R;G;B</code> =
+truecolor）；~display-color-cells~ 返回 16777216 即 24-bit。</p>
+<h2 id="关联">关联</h2>
+<ul>
+<li>Darwin 环境工作台</li>
+<li><a href="/notes/su-emacs-发行版-设计规格-v2.html">Su Emacs
+发行版：设计规格（v2）</a></li>
+</ul>
+<h2 id="来源">来源</h2>
+<p>memory 实体「Emacs daemon TTY truecolor」（2026-10-16），2026-10-21
+wiki-digest 提炼。</p>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

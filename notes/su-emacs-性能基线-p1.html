@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Su Emacs 性能基线（P1） · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">Su Emacs 性能基线（P1）</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.947Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="su-emacs-性能基线p1">Su Emacs 性能基线（P1）</h2>
+<p>测量日期：2025-10-08 · 基准机：Apple Silicon（MacBook）· Emacs
+30.2（nix） 测量口径：~emacs –init-directory … –daemon~
+主进程存活时间（init 全量加载， 含 elpaca-wait 等 evil
+就绪；配置已缓存，非首次 bootstrap）。</p>
+<h3 id="数据">数据</h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>real</th>
+<th>user</th>
+<th>sys</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首次 bootstrap（含 git clone + 编译 elpaca）</td>
+<td>~12s</td>
+<td>—</td>
+<td>—</td>
+<td>一次性</td>
+</tr>
+<tr>
+<td>冷启动 run1</td>
+<td>1.049s</td>
+<td>0.173s</td>
+<td>0.047s</td>
+<td>time 内建</td>
+</tr>
+<tr>
+<td>冷启动 run2（/usr/bin/time -p）</td>
+<td>1.15s</td>
+<td>0.18s</td>
+<td>0.05s</td>
+<td>同口径复测</td>
+</tr>
+</tbody>
+</table>
+<p>预算（spec R-PERF-05）：daemon 冷启 &lt; 800ms。*当前超支
+~250–350ms。*</p>
+<h3 id="分析">分析</h3>
+<p>CPU 时间仅 ~0.23s，差值几乎全是等待：</p>
+<ol>
+<li>elpaca 启动队列的包状态检查（git 子进程）；</li>
+<li><code>elpaca-wait</code> 阻塞直至 evil/evil-collection/gcmh
+队列清空；</li>
+<li>日志显示 <code>su-core.el</code> 有重复加载痕迹（org-babel-load-file
+路径，待 profile）。</li>
+</ol>
+<h3 id="p2-优化线索按预期收益排序">P2+ 优化线索（按预期收益排序）</h3>
+<ol>
+<li>elpaca 队列的启动期 git 检查延后（~elpaca-queue-type~ / 手动 fetch
+策略）；</li>
+<li>排查 su-core.el 双次加载；</li>
+<li>评估 gcmh 启动期阈值进一步抬高的边际收益。</li>
+</ol>
+<p>client 打开时间（&lt;150ms 预算）待 deploy 后用
+<code>emacsclient -c</code> 实测补录。</p>
+</div>
+</article><section class="backlinks"><h2>反向链接</h2><ul><li><a href="/notes/org-ql-冷扫延迟爬升-根因与治理-2026-11-12.html">org-ql 冷扫延迟爬升：根因与治理（2026-11-12）</a></li></ul></section>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

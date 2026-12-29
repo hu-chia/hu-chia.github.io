@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nix 产物接线验证：store mtime 不可靠与 flake 求值法 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">nix 产物接线验证：store mtime 不可靠与 flake 求值法</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.945Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="结论">结论</h2>
+<p>验证「flake 配置改动是否真的接进了构建产物」时，禁止用 <code
+class="verbatim">ls -dt /nix/store/*</code> 找「最新产物」——nix store
+全部路径的 mtime 是固定值（构建时间戳不保序甚至
+同为纪元），按时间排序必然误判。2026-10-29 darwin 硬闸部署验收时，旧代
+pi-inner 因 mtime
+排序靠前被当成新产物，差点得出「接线失败」的错误结论。</p>
+<p>两个伴随事实：</p>
+<ul>
+<li>flake dirty tree 会进构建：work tree 未提交改动与 untracked 非
+ignored 文件都参与求值，「产物不对」不能归因于「没提交」。</li>
+<li><code class="verbatim">ps -o command</code> 只显示最终 execve 的
+argv，wrapper 链（sandbox-exec / with-secret-env 等 exec
+型包装）不出现；验证包装是否生效要看 <code
+class="verbatim">launchctl print</code> 的 program
+声明或进程属性探针，不能看 ps。</li>
+</ul>
+<h2 id="验证方法">验证方法</h2>
+<h3 id="flake-求值首选不依赖部署状态">flake
+求值（首选，不依赖部署状态）</h3>
+<div class="sourceCode" id="cb1" data-org-language="sh"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># home.packages 顶层包：直接构建该包并查内容</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="va">PKG</span><span class="op">=</span><span class="va">$(</span><span class="ex">nix</span> build <span class="at">--impure</span> <span class="at">--no-link</span> <span class="at">--print-out-paths</span> <span class="at">--expr</span> <span class="st">&#39;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="st">  let flake = builtins.getFlake (toString /path/to/flake);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="st">      hm = flake.darwinConfigurations.&quot;&lt;host&gt;&quot;.config.home-manager.users.&quot;&lt;user&gt;&quot;;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="st">  in builtins.head (builtins.filter (p: (p.name or &quot;&quot;) == &quot;&lt;pkg&gt;&quot;) hm.home.packages)&#39;</span><span class="va">)</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">grep</span> <span class="st">&#39;目标引用&#39;</span> <span class="st">&quot;</span><span class="va">$PKG</span><span class="st">/bin/&lt;pkg&gt;&quot;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 间接引用（launcher 内层 runner 等不在 packages 顶层）：从外层包内容</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># grep 出 store 路径再追一层</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co"># launchd 服务参数：直接 eval option</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ex">nix</span> eval <span class="at">--impure</span> <span class="at">--raw</span> <span class="at">--expr</span> <span class="st">&#39;... ProgramArguments&#39;</span> <span class="at">--apply</span> <span class="st">&#39;x: builtins.concatStringsSep &quot; &quot; x&#39;</span></span></code></pre></div>
+<h3 id="darwin-system-闭包追踪">darwin system 闭包追踪</h3>
+<p><code
+class="verbatim">nix build .#darwinConfigurations.&lt;host&gt;.system --print-out-paths</code>
+后从 system 闭包（activate 脚本 / sw / user 树）grep store
+路径引用逐层追。 home.packages 产物不在 system =sw/bin=，经 home-manager
+环境引用。</p>
+<h2 id="关联">关联</h2>
+<ul>
+<li>Darwin 环境工作台——本方法论产生于 2026-10-29「Wiki
+写通道硬闸」部署验收。</li>
+</ul>
+<h2 id="来源">来源</h2>
+<p>2026-10-29 darwin 会话（硬闸 seatbelt
+部署验收），daily：dailies/2026-10-29.org。</p>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

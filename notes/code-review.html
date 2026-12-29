@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code Review · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">Code Review</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.942Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="流程和经验">流程和经验</h2>
+<ol>
+<li>每一个分支必须经过 CR 才可以合入主干；</li>
+<li>通过一个或多个进行交叉 Review；
+<ol>
+<li>不预先指定 Reviewee；</li>
+<li>每个人都可以 Review；</li>
+</ol></li>
+<li>分支必须被`Approval`才可以合入主干
+<ol>
+<li>代码质量永远优先于功能排期；</li>
+<li>CR 的意见处理不应该推迟到以后的工单；</li>
+<li>低质量的代码卡在审查阶段将导致敏捷冲刺失败；</li>
+</ol></li>
+<li>QA 的测试环节在交叉 Review 之后；</li>
+<li>通常代码审查需要 1~3 天；
+<ol>
+<li>PR 在审查阶段保持 24 小时开放，以允许同事随时提交 CR 意见；</li>
+</ol></li>
+</ol>
+<h2 id="reviewers-的意见需要被重视">Reviewers 的意见需要被重视</h2>
+<ul>
+<li>Reviewees 需要修正 Reviewers 提出的问题；
+<ul>
+<li>讨论是健康的，但 Reviewee 必须对反馈负责；</li>
+</ul></li>
+<li>项目经理必须接受：低质量的代码卡在审查环节将影响工期（里程碑）；
+<ul>
+<li>这更多是初期的阵痛，团队成员适应之后很快就会感受到更高标准带来的整体提升；</li>
+</ul></li>
+</ul>
+<h2 id="节省时间">节省时间</h2>
+<ul>
+<li>自动化可以自动化的一切
+<ul>
+<li>代码格式化</li>
+<li>针对项目需求，维护广泛且易被理解的自动化代码规范检查规则（code
+linting）
+<ul>
+<li>随着时间推移加入新的规则，移除过时的规则</li>
+</ul></li>
+<li>添加 Merge Request Template 来确保所有人都可以提交合适的 PR
+让其他人可以理解该 PR 的内容
+<ul>
+<li>概述
+<ul>
+<li>简单的描述</li>
+<li>PR 的类型：bugfix、功能实现、性能优化等等</li>
+<li>列出相关的 PR</li>
+</ul></li>
+<li>整理关键改动
+<ul>
+<li>对于强 UI 相关的修改，可以提交屏幕截图；</li>
+</ul></li>
+<li>这个 PR 未能解决或产生的留待后续解决的问题
+<ul>
+<li>PR 没能解决的问题（虽然没有能解决问题，但该 PR
+也必须完备地实现了当前目标）</li>
+<li>产生的思考，或尚未解决的一些疑难杂症</li>
+<li>之后可以衍生出的相关工作</li>
+</ul></li>
+<li>引用
+<ul>
+<li>工单票据</li>
+<li>SPEC（说明文档）</li>
+</ul></li>
+</ul></li>
+</ul></li>
+</ul>
+<h2 id="作为-reviewee">作为 Reviewee</h2>
+<ol>
+<li>提交较小的分支
+<ol>
+<li>保持关注点分离（比如：重构代码的分支不应该改变行为）</li>
+</ol></li>
+<li>只提交完整的、自己审查过、自己测试过的 CRs
+<ol>
+<li>不要浪费其他人的时间</li>
+</ol></li>
+<li>及时跟进审查意见
+<ol>
+<li>如果不同意该意见，及时讨论</li>
+</ol></li>
+<li>认识到 CRY 是一个从其他人身上学习的机会</li>
+</ol>
+<h2 id="作为-reviewer">作为 Reviewer</h2>
+<ol>
+<li>思考 PR 的目的
+<ol>
+<li>是否该代码实现了该目的？</li>
+<li>是否 PR 中的每一项内容都有其存在原因？</li>
+</ol></li>
+<li>思考其实现
+<ol>
+<li>你会怎样处理该问题？
+<ol>
+<li>有何不同？为什么？</li>
+<li>是否他/你的方案覆盖了更多的用例？</li>
+</ol></li>
+<li>是否存在可以标准化的抽象？
+<ol>
+<li>重复代码或近似代码有时存在进一步抽象的潜力</li>
+</ol></li>
+<li>是否已有代码可以实现部分/全部功能？
+<ol>
+<li>有些人并不了解所有已有代码的全部能力，或没有留意到存在可以复用的部分；</li>
+</ol></li>
+</ol></li>
+<li>思考其可读性
+<ol>
+<li>你是否在合理时间内理解了该代码？
+<ol>
+<li>命名风格是否一致？</li>
+<li>逻辑流程是否可以自描述？</li>
+<li>代码是否恰当组织（包、文件、类、方法）？</li>
+</ol></li>
+<li>是否遵循我们的代码风格规范？</li>
+<li>是否存在`TODO`？
+<ol>
+<li>大多数 TODO 应当在这个 PR 中得到解决；</li>
+<li>否则，提交一个新的工单并与其关联（ <code
+class="verbatim">// TODO (FE-1234)</code> ）；</li>
+</ol></li>
+</ol></li>
+<li>思考其可维护性
+<ol>
+<li>阅读测试用例
+<ol>
+<li>是否包含测试用例？为什么没有？</li>
+<li>是否破坏了 CI 或者使其不稳定？</li>
+</ol></li>
+<li>是否破坏了向前兼容性？ 是否有可能破坏下游依赖？</li>
+<li>是否需要更新文档？</li>
+</ol></li>
+<li>编写反馈
+<ol>
+<li>尽可能快地响应</li>
+<li>必须理解代码
+<ol>
+<li>一旦称为 Reviewer，你就共享了该代码的所有权</li>
+</ol></li>
+<li>友好、有理有据且具备可操作性</li>
+<li>用这个机会分享知识和学习新东西</li>
+</ol></li>
+</ol>
+<h2 id="关联">关联</h2>
+<ul>
+<li>Mockito</li>
+<li><a href="/notes/interview-preparation.html">Interview
+Preparation</a></li>
+</ul>
+</div>
+</article><section class="backlinks"><h2>反向链接</h2><ul><li><a href="/notes/interview-preparation.html">Interview Preparation</a></li></ul></section>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

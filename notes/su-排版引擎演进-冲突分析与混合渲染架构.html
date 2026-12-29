@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Su 排版引擎演进：冲突分析与混合渲染架构 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">Su 排版引擎演进：冲突分析与混合渲染架构</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.947Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="su-排版引擎演进冲突分析与混合渲染架构">Su
+排版引擎演进：冲突分析与混合渲染架构</h2>
+<p>状态：设计提案（未立项）。回答「Emacs 排版引擎与 Su 目标的真实冲突，
+参考 Typst/LaTeX/VSCode/CodeMirror/Ghostty 的原理如何改进，接受按表现
+需求混合排版逻辑」。</p>
+<h3 id="冲突的本质">1. 冲突的本质</h3>
+<p>Emacs 的 xdisp 是**列网格模型**：buffer 文本 → glyph matrix（行列单元
+网格）→ term 端光栅化。它对三个假设优化：等宽单元、单一线程同步
+redisplay、装饰（overlay/text-property）不参与排版计算。</p>
+<p>Su 的真实需求拆开是**三个排版域**：</p>
+<table>
+<thead>
+<tr>
+<th>域</th>
+<th>需求</th>
+<th>网格模型的适配度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 代码/表格/终端</td>
+<td>等宽对齐、快速滚动</td>
+<td>**最优**（grid-align patch 后）</td>
+</tr>
+<tr>
+<td>B 笔记正文</td>
+<td>变宽流式排版、像素折行、内联公式参与断行、块级
+WYSIWYG、行内图片按内容高度</td>
+<td><strong><strong>语义错配</strong></strong></td>
+</tr>
+<tr>
+<td>C 成品文档</td>
+<td>专业排版（断行质量、版式、公式）</td>
+<td>本就不该在编辑器内排</td>
+</tr>
+</tbody>
+</table>
+<p>真实冲突**只存在于域 B**，且具体化为四点：</p>
+<ol>
+<li>*像素折行缺失*：visual-line 折行按列，variable-pitch
+下像素不齐；</li>
+</ol>
+<p>Typst/LaTeX 的行组装按约束求解除法（Knuth-Plass 动态规划）， Emacs
+是贪心 + 列计数；</p>
+<ol>
+<li>*装饰不参与排版*：org 内联公式/图片是 overlay 贴片，位置是</li>
+</ol>
+<p>事后贴在网格上的，不参与 line breaking 与行高协商（所以公式
+高度变化时排版不重排）；</p>
+<ol>
+<li>*块级渲染面缺失*：Logseq 的 WYSIWYG 是块级 DOM（每块独立</li>
+</ol>
+<p>渲染、编辑态切换 markup）；org-appear/org-modern/svg-tag 是
+字符级模拟，粒度对了但渲染能力受限于网格；</p>
+<ol>
+<li>*中文深水区*：中西文自动间距（Typst 的 cjk-latin-space 在排版</li>
+</ol>
+<p>引擎层）、标点悬挂、避头尾的像素级规则——Emacs 只有 「宽字符=2
+列」的认知。</p>
+<p>另有一条与需求无冲突但常被混淆的：*单线程同步 redisplay*。它影响
+的是大 buffer 流畅度（GPU 化收益域），不是排版能力，见 §3 路线 4。</p>
+<h3 id="参考系统的原理映射">2. 参考系统的原理映射</h3>
+<table>
+<thead>
+<tr>
+<th>系统</th>
+<th>核心原理</th>
+<th>对 Su 的启示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Typst</td>
+<td>内容→样式规则→布局约束求解→增量编译（内容 hash 缓存）</td>
+<td>**输出引擎**：编译型排版不该搬进编辑器，org→typst
+管道即可获得全部质量；增量编译快到"保存即成品"</td>
+</tr>
+<tr>
+<td>LaTeX</td>
+<td>宏→原语→断行 DP（惩罚函数）→页面 breaking</td>
+<td>断行质量的上限参照；域 B 若做像素折行，贪心即可（笔记不需要 DP
+断行）</td>
+</tr>
+<tr>
+<td>VSCode/Monaco</td>
+<td>编辑器内核不排版——排版外包浏览器引擎；视口虚拟化；装饰是独立覆盖层</td>
+<td>**外包原则**：域 B 的"真排版"外包，编辑器只管编辑语义</td>
+</tr>
+<tr>
+<td>CodeMirror 6</td>
+<td>不可变状态事务 + 类型化 Decoration（mark/widget/replace）+ DOM
+diff</td>
+<td>widget（replace 装饰=任意渲染体替换文本区间）正是 Emacs
+缺的**交互式渲染面**；Emacs overlay 比 CM6 decoration
+更动态，应保留</td>
+</tr>
+<tr>
+<td>Ghostty</td>
+<td>VT 解析→严格 cell 网格→GPU 批渲染+字形 atlas</td>
+<td>**网格路线在代码/终端域是终局**（与 Su 域 A 一致）；GPU
+化属于性能域非排版域</td>
+</tr>
+<tr>
+<td>Logseq</td>
+<td>块级 DOM + 编辑态/渲染态切换（光标入=markup，出=渲染）</td>
+<td>域 B 的交互模型定式：**块级渲染面 + 进出切换**，org-appear
+的块级放大版</td>
+</tr>
+</tbody>
+</table>
+<h3 id="改进路线按-fork-成本排序">3. 改进路线（按 fork 成本排序）</h3>
+<h4 id="路线-0已完成网格对齐-su-cjk-grid-align">路线
+0（已完成）：网格对齐 —— su-cjk-grid-align</h4>
+<p>域 A 的根本方案，已验证（非配对字号精确 2:1）。</p>
+<h4 id="路线-1typst-输出管道-零引擎改动">路线 1：Typst 输出管道 ——
+零引擎改动</h4>
+<p>org-export 后端 ~ox-typst~（或社区 otpp 类）+ typst watch。域 C 全部
+质量（断行/版式/公式/中文规则）由 Typst 引擎承担，Emacs 零改动。
+**先行验证需求真实性**：如果管道输出已满足 90% 的"美观"诉求， 路线 2/3
+的优先级自然下降。</p>
+<h4 id="路线-2像素折行切片-中等-forkxdisp-一处核心改动">路线
+2：像素折行切片 —— 中等 fork（xdisp 一处核心改动）</h4>
+<ul>
+<li>改动点：<code>move_it_in_display_line</code> 的 x
+累计从列宽改为像素（仅对</li>
+</ul>
+<p>buffer-local 标记 <code>su-flow-mode</code> 的行生效），折行判定按
+window 内宽像素约束；</p>
+<ul>
+<li>现有基石：per-glyph ascent/descent 已支持（图片撑行）、compose</li>
+</ul>
+<p>单元、<code>:align-to</code> 像素对齐——缺的只是折行的像素判定；</p>
+<ul>
+<li>产出：变宽正文像素齐、行内图片自然流；公式仍不参与断行；</li>
+<li>成本：xdisp 最核心 ~2000-3000 行的语义改动，rebase 负担与</li>
+</ul>
+<p>grid-align 同性质但量大一级。</p>
+<h4 id="路线-3块级渲染面-较大-forklogseq-模型cm6-widget-思想">路线
+3：块级渲染面 —— 较大 fork（Logseq 模型，CM6 widget 思想）</h4>
+<ul>
+<li>org 块（paragraph/特殊块）标记为外包渲染区：光标进入→显示源码</li>
+</ul>
+<p>（网格域 A 渲染），光标离开→整块替换为排版面（HarfBuzz 直接 排版或
+typst 编译子集的位图），xdisp 以"复合 glyph 面"承载 （现有 image glyph
+的交互化扩展：点击命中、光标映射回 buffer 位置、选区跨面）；</p>
+<ul>
+<li>产出：域 B 的真 WYSIWYG（公式/变宽/中文规则），TUI 自动降级</li>
+</ul>
+<p>为纯文本装饰（现状方案）；</p>
+<ul>
+<li>成本：term 端命中测试 + 光标映射协议 + 排版器集成，Su 最大</li>
+</ul>
+<p>单项 fork；建议 PoC（单块公式渲染面）先行。</p>
+<h4 id="路线-4gpu-term-层-巨大-fork暂缓">路线 4：GPU term 层 —— 巨大
+fork，暂缓</h4>
+<p>ghostty 式 Metal 批渲染替换 nsterm 即时绘制。只提升域 A 性能与
+动画，不改变排版能力。仅当 P7 视觉判据叠加性能硬需求时评估。</p>
+<h3 id="混合架构定式提案">4. 混合架构定式（提案）</h3>
+<pre class="example"><code>buffer ──域A（代码/表格/终端）→ grid + grid-align（已有）
+──域B（org 正文块）→ 块级渲染面（路线3；过渡期 org-appear/modern 装饰）
+──域C（成品）→ org→Typst 管道（路线1）
+TUI：域A 原生；域B 降级装饰；域C 外部查看
+</code></pre>
+<p>外包原则（VSCode 启示）贯穿：**编辑器保有编辑语义与装饰层，
+"真排版"永远外包**——区别只在外包对象（Typst 编译器 / HarfBuzz 排版调用 /
+GPU 光栅）。</p>
+<h3 id="决策建议">5. 决策建议</h3>
+<ol>
+<li>*立即做*：路线 1（Typst 管道，纯 elisp，零 fork）——它同时是</li>
+</ol>
+<p>路线 2/3 的需求探针；</p>
+<ol>
+<li>*P7 时裁决*：路线 2/3 按「Typst 管道用后仍不满足的清单」决定，</li>
+</ol>
+<p>判据同 spec §4.5（列出、归类、才动 C 层）；PoC 优先（公式
+渲染面单块）；</p>
+<ol>
+<li>*不做*：路线 4 除非性能数据说话。</li>
+</ol>
+<p>风险声明：路线 2/3 是与 grid-align 不同量级的 fork（核心 xdisp
+改动）， 维护成本 = 每 Emacs 大版本 rebase 数百-数千行； Typst
+管道先行能把 这个决策推迟到有真实需求证据之后。</p>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

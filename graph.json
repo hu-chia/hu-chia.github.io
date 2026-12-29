@@ -1,0 +1,462 @@
+{
+  "nodes": [
+    {
+      "id": "ad199c21-6823-40d5-9b85-e344349fc1f1",
+      "slug": "axon框架机制",
+      "title": "Axon框架机制",
+      "url": "/notes/axon框架机制.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "cfc23e7f-d7a5-49bc-ae55-0cc5e1dd58fa",
+      "slug": "缺氧-中的工人任务分配系统",
+      "title": "《缺氧》中的工人任务分配系统",
+      "url": "/notes/缺氧-中的工人任务分配系统.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "419d3d39-f6ea-4384-b6cf-1b0a0b057f2d",
+      "slug": "effective-java-logging",
+      "title": "Effective Java Logging",
+      "url": "/notes/effective-java-logging.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "25112aa2-47bb-4819-8ddf-294b6f1d090b",
+      "slug": "what-s-jwt",
+      "title": "What's JWT?",
+      "url": "/notes/what-s-jwt.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "56c0be6e-9fe5-4974-95e6-ee790b1adff6",
+      "slug": "账户认证系统",
+      "title": "账户认证系统",
+      "url": "/notes/账户认证系统.html",
+      "type": "area",
+      "tags": [
+        "ide",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "84322df1-fa39-4909-b5b0-7459f94265fb",
+      "slug": "通用多项式化简算法",
+      "title": "通用多项式化简算法",
+      "url": "/notes/通用多项式化简算法.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "64d5271d-de90-44ff-b056-52c7bf726a98",
+      "slug": "interview-preparation",
+      "title": "Interview Preparation",
+      "url": "/notes/interview-preparation.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "ec93d34b-f701-4806-bed9-12f0d78b6d41",
+      "slug": "code-review",
+      "title": "Code Review",
+      "url": "/notes/code-review.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "19DA8FD7-5FBD-4001-A706-6541D32FA0C7",
+      "slug": "docker-registry-垃圾回收",
+      "title": "Docker Registry 垃圾回收",
+      "url": "/notes/docker-registry-垃圾回收.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "8E54096A-C8DA-4FD9-9546-303BEE8B9DD0",
+      "slug": "org-强调标记-cjk-边界-双机制与修复",
+      "title": "org 强调标记 CJK 边界：双机制与修复",
+      "url": "/notes/org-强调标记-cjk-边界-双机制与修复.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "F018371B-B4A4-4173-9BFE-2FFAE5747B50",
+      "slug": "emacs-daemon-tty-truecolor-只在-daemon-启动时生效",
+      "title": "Emacs daemon TTY truecolor 只在 daemon 启动时生效",
+      "url": "/notes/emacs-daemon-tty-truecolor-只在-daemon-启动时生效.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "4FBF694D-4BC5-4F0A-8427-23F6EA9F4C1F",
+      "slug": "工具安装偏好-pipx-与-npx",
+      "title": "工具安装偏好：pipx 与 npx",
+      "url": "/notes/工具安装偏好-pipx-与-npx.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "81DCA75D-965E-405B-8EE3-848ECD68ED46",
+      "slug": "org-loaddefs-原生编译空转与-deny-list-拦截",
+      "title": "org-loaddefs 原生编译空转与 deny-list 拦截",
+      "url": "/notes/org-loaddefs-原生编译空转与-deny-list-拦截.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "60B19673-699C-475C-8C88-9EF9E6BDE191",
+      "slug": "openclaw-体验调研",
+      "title": "OpenClaw 体验调研",
+      "url": "/notes/openclaw-体验调研.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "1C67E832-E07F-4B9E-B5F1-20CF47CBD2ED",
+      "slug": "nix-产物接线验证-store-mtime-不可靠与-flake-求值法",
+      "title": "nix 产物接线验证：store mtime 不可靠与 flake 求值法",
+      "url": "/notes/nix-产物接线验证-store-mtime-不可靠与-flake-求值法.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "21720950-4AEA-471D-974B-A4FB346C6F0F",
+      "slug": "pi-假死诊断-provider-tls-流事件风暴占满事件循环",
+      "title": "pi 假死诊断：provider TLS 流事件风暴占满事件循环",
+      "url": "/notes/pi-假死诊断-provider-tls-流事件风暴占满事件循环.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "debugging",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "CB4ABB43-813B-4311-AA06-93A8D3D2E44E",
+      "slug": "orbstack-本地端口转发怪癖-localhost-走-ipv6-假连接失败",
+      "title": "OrbStack 本地端口转发怪癖：localhost 走 IPv6 假连接失败",
+      "url": "/notes/orbstack-本地端口转发怪癖-localhost-走-ipv6-假连接失败.html",
+      "type": "area",
+      "tags": [
+        "tech",
+        "orbstack",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "5DF60F2F-924F-4883-9C57-692910E22945",
+      "slug": "zen-agent-浏览器实例派生策略与-macos-内容进程扩展签发",
+      "title": "Zen Agent 浏览器实例派生策略与 macOS 内容进程扩展签发",
+      "url": "/notes/zen-agent-浏览器实例派生策略与-macos-内容进程扩展签发.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "macos",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "61D16F47-9A68-4275-A6A6-29AE125842F7",
+      "slug": "单图人体-3d-重建路线调研-2026-11",
+      "title": "单图人体 3D 重建路线调研（2026-11）",
+      "url": "/notes/单图人体-3d-重建路线调研-2026-11.html",
+      "type": "area",
+      "tags": [
+        "raw",
+        "purpose",
+        "deskpet",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "CA3550AE-E079-4F08-87B0-FF2E07DB4DA4",
+      "slug": "org-ql-冷扫延迟爬升-根因与治理-2026-11-12",
+      "title": "org-ql 冷扫延迟爬升：根因与治理（2026-11-12）",
+      "url": "/notes/org-ql-冷扫延迟爬升-根因与治理-2026-11-12.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "7F2F5F52-52B4-434F-95B9-64B69EA81CE1",
+      "slug": "agent-沙箱内重启-emacs-daemon-会让-org-不可写",
+      "title": "agent 沙箱内重启 emacs daemon 会让 ~/org 不可写",
+      "url": "/notes/agent-沙箱内重启-emacs-daemon-会让-org-不可写.html",
+      "type": "area",
+      "tags": [
+        "emacs",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "F793F97E-ACAB-4D40-828D-7ACEC4DDB20E",
+      "slug": "macos-seatbelt-sbpl-原语与实证语义",
+      "title": "macOS seatbelt（SBPL）原语与实证语义",
+      "url": "/notes/macos-seatbelt-sbpl-原语与实证语义.html",
+      "type": "area",
+      "tags": [
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "601bd5f5-195f-4be4-8445-56279608a94d",
+      "slug": "herdr-主题污染-pane-主体-fdf6e3-根因与修复-2026-09-17",
+      "title": "herdr 主题污染：pane 主体 #fdf6e3 根因与修复（2026-09-17）",
+      "url": "/notes/herdr-主题污染-pane-主体-fdf6e3-根因与修复-2026-09-17.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "86eeb7b4-5f2f-4733-8713-7d9004d1db14",
+      "slug": "orbitd-ensure-失败-环境指纹不匹配-worker-被占用",
+      "title": "orbitd ensure 失败：环境指纹不匹配 + worker 被占用",
+      "url": "/notes/orbitd-ensure-失败-环境指纹不匹配-worker-被占用.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "66debefc-bc28-4a7f-906a-b7dabab872d5",
+      "slug": "orbitd-多会话与-subagent-调度-复用与冲突边界",
+      "title": "orbitd 多会话与 subagent 调度：复用与冲突边界",
+      "url": "/notes/orbitd-多会话与-subagent-调度-复用与冲突边界.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "6200bd29-992b-4b98-a24b-c9a0a05611c0",
+      "slug": "pi-声明式编码代理模块-设计规格",
+      "title": "Pi 声明式编码代理模块：设计规格",
+      "url": "/notes/pi-声明式编码代理模块-设计规格.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "47e747b3-f226-4054-80f8-dde4ee155e1d",
+      "slug": "su-emacs-发行版-设计规格-v2",
+      "title": "Su Emacs 发行版：设计规格（v2）",
+      "url": "/notes/su-emacs-发行版-设计规格-v2.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "8049b41d-5c92-40f9-bd92-6ffccd0ebc7d",
+      "slug": "su-emacs-性能基线-p1",
+      "title": "Su Emacs 性能基线（P1）",
+      "url": "/notes/su-emacs-性能基线-p1.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    },
+    {
+      "id": "4072873b-d8ef-4963-b513-e801eca2f748",
+      "slug": "su-排版引擎演进-冲突分析与混合渲染架构",
+      "title": "Su 排版引擎演进：冲突分析与混合渲染架构",
+      "url": "/notes/su-排版引擎演进-冲突分析与混合渲染架构.html",
+      "type": "area",
+      "tags": [
+        "darwin",
+        "area"
+      ],
+      "date": "2026-12-29"
+    }
+  ],
+  "edges": [
+    {
+      "from": "ad199c21-6823-40d5-9b85-e344349fc1f1",
+      "to": "419d3d39-f6ea-4384-b6cf-1b0a0b057f2d"
+    },
+    {
+      "from": "ad199c21-6823-40d5-9b85-e344349fc1f1",
+      "to": "64d5271d-de90-44ff-b056-52c7bf726a98"
+    },
+    {
+      "from": "cfc23e7f-d7a5-49bc-ae55-0cc5e1dd58fa",
+      "to": "ad199c21-6823-40d5-9b85-e344349fc1f1"
+    },
+    {
+      "from": "419d3d39-f6ea-4384-b6cf-1b0a0b057f2d",
+      "to": "ad199c21-6823-40d5-9b85-e344349fc1f1"
+    },
+    {
+      "from": "25112aa2-47bb-4819-8ddf-294b6f1d090b",
+      "to": "56c0be6e-9fe5-4974-95e6-ee790b1adff6"
+    },
+    {
+      "from": "56c0be6e-9fe5-4974-95e6-ee790b1adff6",
+      "to": "25112aa2-47bb-4819-8ddf-294b6f1d090b"
+    },
+    {
+      "from": "64d5271d-de90-44ff-b056-52c7bf726a98",
+      "to": "ad199c21-6823-40d5-9b85-e344349fc1f1"
+    },
+    {
+      "from": "64d5271d-de90-44ff-b056-52c7bf726a98",
+      "to": "ec93d34b-f701-4806-bed9-12f0d78b6d41"
+    },
+    {
+      "from": "ec93d34b-f701-4806-bed9-12f0d78b6d41",
+      "to": "64d5271d-de90-44ff-b056-52c7bf726a98"
+    },
+    {
+      "from": "8E54096A-C8DA-4FD9-9546-303BEE8B9DD0",
+      "to": "47e747b3-f226-4054-80f8-dde4ee155e1d"
+    },
+    {
+      "from": "F018371B-B4A4-4173-9BFE-2FFAE5747B50",
+      "to": "47e747b3-f226-4054-80f8-dde4ee155e1d"
+    },
+    {
+      "from": "CA3550AE-E079-4F08-87B0-FF2E07DB4DA4",
+      "to": "47e747b3-f226-4054-80f8-dde4ee155e1d"
+    },
+    {
+      "from": "CA3550AE-E079-4F08-87B0-FF2E07DB4DA4",
+      "to": "8049b41d-5c92-40f9-bd92-6ffccd0ebc7d"
+    }
+  ],
+  "backlinks": {
+    "ad199c21-6823-40d5-9b85-e344349fc1f1": [
+      "cfc23e7f-d7a5-49bc-ae55-0cc5e1dd58fa",
+      "419d3d39-f6ea-4384-b6cf-1b0a0b057f2d",
+      "64d5271d-de90-44ff-b056-52c7bf726a98"
+    ],
+    "cfc23e7f-d7a5-49bc-ae55-0cc5e1dd58fa": [],
+    "419d3d39-f6ea-4384-b6cf-1b0a0b057f2d": [
+      "ad199c21-6823-40d5-9b85-e344349fc1f1"
+    ],
+    "25112aa2-47bb-4819-8ddf-294b6f1d090b": [
+      "56c0be6e-9fe5-4974-95e6-ee790b1adff6"
+    ],
+    "56c0be6e-9fe5-4974-95e6-ee790b1adff6": [
+      "25112aa2-47bb-4819-8ddf-294b6f1d090b"
+    ],
+    "84322df1-fa39-4909-b5b0-7459f94265fb": [],
+    "64d5271d-de90-44ff-b056-52c7bf726a98": [
+      "ad199c21-6823-40d5-9b85-e344349fc1f1",
+      "ec93d34b-f701-4806-bed9-12f0d78b6d41"
+    ],
+    "ec93d34b-f701-4806-bed9-12f0d78b6d41": [
+      "64d5271d-de90-44ff-b056-52c7bf726a98"
+    ],
+    "19DA8FD7-5FBD-4001-A706-6541D32FA0C7": [],
+    "8E54096A-C8DA-4FD9-9546-303BEE8B9DD0": [],
+    "F018371B-B4A4-4173-9BFE-2FFAE5747B50": [],
+    "4FBF694D-4BC5-4F0A-8427-23F6EA9F4C1F": [],
+    "81DCA75D-965E-405B-8EE3-848ECD68ED46": [],
+    "60B19673-699C-475C-8C88-9EF9E6BDE191": [],
+    "1C67E832-E07F-4B9E-B5F1-20CF47CBD2ED": [],
+    "21720950-4AEA-471D-974B-A4FB346C6F0F": [],
+    "CB4ABB43-813B-4311-AA06-93A8D3D2E44E": [],
+    "5DF60F2F-924F-4883-9C57-692910E22945": [],
+    "61D16F47-9A68-4275-A6A6-29AE125842F7": [],
+    "CA3550AE-E079-4F08-87B0-FF2E07DB4DA4": [],
+    "7F2F5F52-52B4-434F-95B9-64B69EA81CE1": [],
+    "F793F97E-ACAB-4D40-828D-7ACEC4DDB20E": [],
+    "601bd5f5-195f-4be4-8445-56279608a94d": [],
+    "86eeb7b4-5f2f-4733-8713-7d9004d1db14": [],
+    "66debefc-bc28-4a7f-906a-b7dabab872d5": [],
+    "6200bd29-992b-4b98-a24b-c9a0a05611c0": [],
+    "47e747b3-f226-4054-80f8-dde4ee155e1d": [
+      "8E54096A-C8DA-4FD9-9546-303BEE8B9DD0",
+      "F018371B-B4A4-4173-9BFE-2FFAE5747B50",
+      "CA3550AE-E079-4F08-87B0-FF2E07DB4DA4"
+    ],
+    "8049b41d-5c92-40f9-bd92-6ffccd0ebc7d": [
+      "CA3550AE-E079-4F08-87B0-FF2E07DB4DA4"
+    ],
+    "4072873b-d8ef-4963-b513-e801eca2f748": []
+  }
+}

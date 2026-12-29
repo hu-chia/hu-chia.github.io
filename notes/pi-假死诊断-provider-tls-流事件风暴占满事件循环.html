@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pi 假死诊断：provider TLS 流事件风暴占满事件循环 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">pi 假死诊断：provider TLS 流事件风暴占满事件循环</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.945Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-debugging">debugging</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><p>L0：pi TUI 假死（键盘无响应）但进程存活时，先用 <code>sample</code>
+采主线程栈判定是否 provider TLS 流事件风暴——风暴会自愈，kill 安全可
+resume，不要盲目重启排查。</p>
+<h2 id="现象特征">现象特征</h2>
+<ul>
+<li>pi TUI 不响应键盘，但进程存活；会话 JSONL
+已正常收口（停止增长）且内容完整。</li>
+<li>2026-11-03 实证一例：darwin 会话 pi 进程假死约 45
+分钟后自行恢复，全程无干预、无数据丢失。</li>
+</ul>
+<h2 id="判定方法">判定方法</h2>
+<ul>
+<li><code>sample &lt;pid&gt; 2</code> 看主线程栈：
+<ul>
+<li>堆在 <code>node TLSWrap::OnStreamRead/ClearOut</code> + 微任务（采样
+70–100% 命中）= provider TLS 连接持续投递数据占满 node
+事件循环，输入处理饿死——是本问题；</li>
+<li>堆在 <code>kevent/io_poll</code> 等待 =
+空闲正常，不算卡死，另找原因。</li>
+</ul></li>
+</ul>
+<h2 id="根因">根因</h2>
+<p>provider 流（如 zai/bigmodel ~open.bigmodel.cn~，走 VPN fake-ip
+隧道）在请求结束后未正常关闭，读事件风暴 saturate libuv
+事件循环；风暴结束即自愈。</p>
+<h2 id="处置顺序">处置顺序</h2>
+<ol>
+<li>事件循环饱和时 Ctrl+C 大概率无效（JS 信号处理器同样排队）；</li>
+<li>直接 <code>kill &lt;pid&gt;</code> 是安全的——pi 会话逐条落盘
+JSONL，最多丢尾部几秒；</li>
+<li><code>pi --resume</code> 完整恢复会话。</li>
+</ol>
+<h2 id="定位手段">定位手段</h2>
+<ul>
+<li>pi 进程归属：~/.cache/orbit/descriptors/pi-&lt;pid&gt;.json~ 里有
+~projectRoot~；</li>
+<li>会话文件：~/.pi/agent/sessions/&lt;路径化目录&gt;/~；mtime
+对照区分「会话未产出」vs「进程忙循环」。</li>
+</ul>
+<h2 id="关联">关联</h2>
+<ul>
+<li>Darwin 环境工作台（pi 运行时模块宿主）</li>
+<li>su-mcp wrong-arity 挂死：server.el
+吞应答链与客户端拦截（同为「工具假死但进程存活」诊断族，取证思路同源：栈采样
++ 日志考古）</li>
+<li>来源：2026-11-03 darwin 会话实证（pi 22674 假死 45min 自愈），从
+memory 升格</li>
+</ul>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

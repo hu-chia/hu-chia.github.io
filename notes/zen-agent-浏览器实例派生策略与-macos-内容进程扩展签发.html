@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zen Agent 浏览器实例派生策略与 macOS 内容进程扩展签发 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">Zen Agent 浏览器实例派生策略与 macOS 内容进程扩展签发</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.946Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-macos">macos</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><p>Firefox/Zen
+系浏览器内容进程能否存活由「派生通道」决定，与二进制签名类无关（2026-11-09
+全天排障定案，全部实测背书）。</p>
+<h2 id="结论">结论</h2>
+<h3
+id="内容进程死亡的两类机制当日并存先后都撞上">内容进程死亡的两类机制（当日并存，先后都撞上）</h3>
+<ol>
+<li>*嵌套 seatbelt 必死*：gateway 进程树被 org-write-gate 的
+sandbox-exec 包裹，其派生的 zen = 嵌套沙箱，内容进程必死。11-07
+的「gateway 链路 = 非沙箱环境」判断是错的——gateway
+本身就在沙箱里。任何沙箱内（pi/write-gate）都不得 spawn
+浏览器实例。</li>
+<li>*扩展签发策略收紧（~2026-11-08 起，无 OS 版本变更）*：非
+LaunchServices 注册通道拉起的实例（终端直拉 / launchd 直拉 / gateway
+nohup），主进程向自身 bundle 内 helper 签发 sandbox 文件扩展一律
+EPERM（=sandbox<sub>extensionissuefiletoprocess</sub> failed: 1）→
+plugin-container 全部 83ms 内 dyld-init SIGSEGV、无 minidump、页面呈空壳
+"Tab crash reporter"；主进程与 marionette/BiDi 端口一切正常，极易误判为
+profile 毒化/签名问题/版本问题。*brew 原版 Developer ID
+二进制同样中招*，与签名无关；GUI/Dock 启动与 =open -a=（LS
+注册通道）豁免。</li>
+</ol>
+<h3
+id="签名学陷阱当日实测血泪教训">签名学陷阱（当日实测，血泪教训）</h3>
+<ul>
+<li>*带受限 entitlements 的 ad-hoc 重签会 exec
+即死*（OS<sub>REASONEXEC</sub> SIGKILL、零输出、连 headless banner
+都没有）——曾在一个 10 秒窗口内把「零输出 =
+零失败」误读为修复成功，实为从未启动。</li>
+<li>副本维持 *plain ad-hoc 重签*（xattr -cr → 改 id/policies →
+签名）。</li>
+<li>同步源 bundle 若被厂商自更新器动过（带 provenance 等系统
+xattr），=cp -R= 会在 copyfile 通路 fcopyfile I/O error 中途死，用
+=ditto=。</li>
+<li>版本漂移陷阱：/Applications/Zen.app 被自更新器升到 1.24b 而 brew
+caskroom 仍 1.23.4b，activation
+的版本比对会在意料外的时点触发重同步。</li>
+</ul>
+<h3
+id="最终架构darwin-仓-modulesopenclawdefault.nix结论-567-注释为准">最终架构（darwin
+仓 modules/openclaw/default.nix，结论 5/6/7 注释为准）</h3>
+<p>launchd agent <code
+class="verbatim">org.hujia.zen-agent-browser</code> 跑 keeper：探活
+marionette 2828/BiDi 9222，挂了经 =open -a=（LS
+注册通道）拉起副本，KeepAlive 自愈；手工重启 =launchctl kickstart -k
+gui/$(id -u)/org.hujia.zen-agent-browser=。MCP 启动器只探活连接、绝不
+spawn。副本 bundle id 隔离（app.zen-browser.www.agent）防截胡日常
+Zen。端到端验证：gateway 链路 navigate example.com → Example
+Domain，零新 crash。yadm 27a4e2d。</p>
+<h3 id="排障方法论教训">排障方法论教训</h3>
+<ul>
+<li>crash .ips 判读：content 进程 83ms 内死 + 栈浅（dyld start →
+plugin-container → XUL）+ 零 minidump =
+派生环境问题，先查「谁派生、在哪个沙箱」，别钻 profile/签名牛角尖。</li>
+<li>macOS 的 =responsibleProc=/coalition
+字段能直接给出派生链路归属（gateway/herdr/终端）。</li>
+<li>「零失败」要先验证「零尝试」：对照实验的判定指标必须保证被测路径真的执行过（当轮
+D/E 的 stderr 0 字节就是铁证）。</li>
+<li>macOS
+后台安全策略会无版本号变更地收紧，时间敏感的对照实验结论可能当天失效，落库时注明置信度。</li>
+</ul>
+<p>close<sub>page</sub> 索引移位陷阱（2026-11-16 实测）：浏览器 MCP 的
+close<sub>page</sub> 按 index
+删页且关闭后后续索引整体前移——按升序连关多页会误关邻页（实测一次清 4
+页误关 3
+页后重开恢复）。规约：多页清理必须按索引从大到小逐个关，或关一批重新
+list<sub>pages</sub> 核对一批；已沉淀进全局 AGENTS.md「浏览器 MCP
+卫生」节。</p>
+<h2 id="关联">关联</h2>
+<ul>
+<li>Darwin 环境工作台——排障与立项挂靠处（「Zen Agent
+专用浏览器实例崩溃循环」条目）</li>
+<li>darwin 仓 <code class="verbatim">modules/openclaw/default.nix</code>
+的 zenAgent 注释块（结论 1-7 全记录）与 <code
+class="verbatim">zenAgentBrowserKeeper</code></li>
+<li>macOS headless 场景 ssh OTP 自动化与 TCC
+保护边界——同日的姊妹排障（headless 授权另一侧面）</li>
+</ul>
+<p>2026-11-13：相关立项 Darwin 环境工作台「Zen/浏览器 MCP
+标签页复用与自动回收」——标签卫生（重资源直链页/搜索页累积压本机负载）与
+Marionette 连接生命周期（跨会话长持互斥、kill geckodriver
+无损解锁）。</p>
+<h2 id="来源">来源</h2>
+<p>pi 会话 01a1be7c（2026-11-09，~/.config/darwin，pick-todo 接单
+#7）；多轮对照实验矩阵（round1-4 + P1-P4 + Q1-Q3）留痕于当日 /tmp
+结果文件与 daily 2026-11-09。</p>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

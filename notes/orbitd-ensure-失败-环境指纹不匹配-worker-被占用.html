@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>orbitd ensure 失败：环境指纹不匹配 + worker 被占用 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">orbitd ensure 失败：环境指纹不匹配 + worker 被占用</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.947Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="orbitd-ensure-失败环境指纹不匹配-worker-被占用">orbitd ensure
+失败：环境指纹不匹配 + worker 被占用</h2>
+<p>&gt; 面向未来 agent 的调研笔记。记录一次真实故障的完整根因：pi-code
+launcher 启动时 &gt; <code>orbitd ensure</code> 因「项目环境指纹变化 +
+既有 worker 有活跃连接」而硬失败、launcher &gt; 打印提示并 exit 70。与
+~orbitd-multi-session.md~（stdio-LSP 单连接独占 / 多会话复用 &gt;
+边界）互补：那份笔记讲「第二个连接会被拒」，这份讲「环境一变想重建
+worker 时被 &gt; 占用者卡死」。涉及代码引用本仓库源码行号。</p>
+<h3 id="报错现象">报错现象</h3>
+<p>同时出现两条报错：</p>
+<ol>
+<li><code>orbitd: worker omnisharp has active connections under a different project environment</code></li>
+</ol>
+<p>—— 来自
+<code>modules/orbit/orbitd.py:430~（~ensure_worker~）。 2. ~pi-code: orbitd could not ensure required task-profile services; run orbitd doctor --cwd "&lt;root&gt;".</code>
+—— 来自 ~modules/pi/launchers.nix:121-122~（launcher 包装层：printf 提示
++ ~exit 70~）。</p>
+<h3 id="根因机制">根因机制</h3>
+<p>完整链条（~modules/orbit/orbitd.py:418-436~
+~ensure<sub>worker</sub>~）：</p>
+<ol>
+<li>项目 task-profile 的 capability（如
+<code>csharp-language~，~modules/pi/capabilities.json:50</code></li>
+</ol>
+<p>要求 <code>omnisharp</code> required）触发 launcher 调
+<code>orbitd ensure --cwd &lt;root&gt; --services &lt;csv&gt;</code>
+（~launchers.nix:98-122~）。</p>
+<ol>
+<li>launcher 用 <code>env -0</code> 捕获**全部环境变量**（direnv/devbox
+激活后），经</li>
+</ol>
+<p><code>environment_fingerprint~（~orbitd.py:82~，对整个 env 字典 SHA-256）作为本次请求的指纹， 通过 ~--environment-file</code>
+传给 orbitd。</p>
+<ol>
+<li><code>ensure_worker</code> 按
+<code>worker_key = (service_id, project_root)</code> 找到既有
+worker</li>
+</ol>
+<p>（<code>orbitd.py:269~）。若 worker ~ready</code> 且指纹一致 →
+直接复用；*指纹不一致* → 判定
+「项目环境变了」，需要停止重建以继承新工具链（~orbitd.py:426~
+注释：launcher 总是提供 环境，可故意替换空闲 worker）。</p>
+<ol>
+<li>但重建前检查
+~worker.connections~（~orbitd.py:429-430~）：**有活跃连接则直接抛</li>
+</ol>
+<p><code>OrbitError~，禁止替换**。~orbitd ensure</code> 返回非零 →
+launcher 打印提示并 exit 70。 （~launchers.nix:118-122~ 对 required
+服务失败即中止并 exit 70，对 optional 服务 <code>:128</code>
+起才降级继续。）</p>
+<p>即：**指纹变化（触发替换）+ worker
+被占用（阻止替换）两者同时发生**才触发；只变其一不报错 （占用但指纹不变
+→ 复用；指纹变但空闲 → 静默重建）。</p>
+<h3 id="实时诊断与证据本次故障">实时诊断与证据（本次故障）</h3>
+<p><code>orbitd doctor --cwd &lt;root&gt;</code> 与 <code>lsof</code>
+确认：</p>
+<ul>
+<li>omnisharp worker：~status: ready~、*~connections:
+1~*、~environmentFingerprint: sha256:0f39…~</li>
+</ul>
+<p>（上次成功启动时捕获）。</p>
+<ul>
+<li>占用方：<code>lsof -nP -iTCP:&lt;worker_port&gt;</code> 显示某
+<strong>node 进程 = 一个还活着的 pi 会话</strong></li>
+</ul>
+<p>（进程链 <code>tmux → nu → pi~），经 ~orbit-lsp.ts</code>
+进程内长连接缓存占着 stdio-LSP 独占连接 （缓存到该 session 结束才关，见
+~orbitd-multi-session.md~）。</p>
+<ul>
+<li>serena-lsp 与 omnisharp 指纹相同，说明是同一启动批次创建。</li>
+</ul>
+<h3 id="恢复办法">恢复办法</h3>
+<ol>
+<li>结束占用该 worker 的 pi 会话；stdio 连接一断，orbitd 自动销毁
+worker</li>
+</ol>
+<p>（<code>orbitd.py:703-705~：~process-stdio-to-tcp</code> 客户端断开即
+stop），下次启动按新环境重建。</p>
+<ol>
+<li>排查命令：<code>orbitd status</code> /
+<code>orbitd doctor --cwd &lt;root&gt;</code> 看 ~connections~；</li>
+</ol>
+<p><code>lsof -nP -iTCP:&lt;port&gt;</code> 找占用方 pid →
+<code>ps -p &lt;pid&gt;</code> 确认是哪个 pi 会话。</p>
+<h3 id="设计观察指纹粒度过粗">设计观察：指纹粒度过粗</h3>
+<p><code>launchers.nix:98</code> 用 <code>env -0</code>
+捕获**全部环境变量**参与指纹。任何环境差异 （PATH / 工具链路径 / devbox
+/ direnv 布局变化 / 甚至 shell 动态变量、从不同 pane 启动）
+都会使指纹不同，从而**每次启动几乎都走「替换
+worker」路径**；空闲时静默重建（有成本），
+一旦被独占连接占用就变成硬错误 exit
+70。可能的改进方向（未实施，需确认后再做）：</p>
+<ul>
+<li>指纹只取与工具链相关的白名单变量（<code>PATH~、~JAVA_HOME~、~DOTNET_ROOT~、~VIRTUAL_ENV</code>
+等），</li>
+</ul>
+<p>降低误触发。</p>
+<ul>
+<li>或 stdio 独占 worker 被占用时，报错附带可操作信息（占用方
+PID、端口、~lsof~ 提示）。</li>
+</ul>
+<h3 id="参考">参考</h3>
+<ul>
+<li><code>modules/orbit/orbitd.py:82</code>
+<code>environment_fingerprint~；</code>:418-436~
+<code>ensure_worker</code></li>
+</ul>
+<p>（<code>:426</code> 指纹判定、~:429-430~ 有连接禁止替换）；~:269~
+<code>worker_key~；</code>:703-705~ stdio 断开即销毁 worker</p>
+<ul>
+<li><code>modules/pi/launchers.nix:98</code> <code>env -0</code>
+捕获全部环境；~:118-122~ required 失败</li>
+</ul>
+<p>即 exit 70、~:128~ optional 降级继续</p>
+<ul>
+<li><code>modules/pi/capabilities.json:50</code>
+<code>csharp-language</code> 要求 <code>omnisharp</code></li>
+<li>关联笔记：~orbitd-multi-session.md~（stdio-LSP
+单连接独占、orbit-lsp.ts 进程内长连接缓存）</li>
+</ul>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

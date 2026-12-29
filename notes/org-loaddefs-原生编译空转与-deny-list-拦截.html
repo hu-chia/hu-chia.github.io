@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>org-loaddefs 原生编译空转与 deny-list 拦截 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">org-loaddefs 原生编译空转与 deny-list 拦截</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.944Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="机制">机制</h2>
+<p>org-loaddefs.el 自带 =no-native-compile: t=（上游有意不原生编译
+loaddefs），但 Emacs 30 的 JIT 入队不查该标记；nix store 里其余 org
+文件都有预编译 eln、唯独 loaddefs 没有 → 每个新 Emacs 实例首次加载 org
+都把 store 的 org-loaddefs.el.gz 解压到
+=$TMPDIR/emacs-async-comp-org-loaddefs.el-*=、spawn 编译子进程，子
+进程读到标记立即放弃——eln 永不产生，解压临时文件只在成功路径清理 →
+逐次堆积（2026-10-23 实测 103 个；daemon crash-loop 期间每 10-20s
+一个，每个 daemon 启动至少重跑一遍，10-19 起可追溯）。</p>
+<h2 id="修复与判据">修复与判据</h2>
+<ul>
+<li>修复：early-init.el 配 <code
+class="verbatim">native-comp-jit-compilation-deny-list</code>
+在入队前拦截（darwin dc27e4a），彻底关掉这路空转。</li>
+<li>诊断手法：<code class="verbatim">native-compile</code>
+同步跑一次返回 nil 即 no-native-compile 生效的证据；eln-cache 找不到目标
+eln 而同目录其余文件都有，即 「每次启动重编译」的判据。</li>
+</ul>
+<h2 id="关联">关联</h2>
+<ul>
+<li>Darwin 环境工作台</li>
+<li>Emacs daemon 交互式 eval 阻塞与恢复（同日排查：daemon
+卡死治理）</li>
+</ul>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

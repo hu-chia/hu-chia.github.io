@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pi 声明式编码代理模块：设计规格 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">Pi 声明式编码代理模块：设计规格</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.947Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="pi-声明式编码代理模块设计规格">Pi
+声明式编码代理模块：设计规格</h2>
+<h3 id="文档状态与范围">1. 文档状态与范围</h3>
+<p>本文是 <code>/Users/hujia/.config/darwin</code> 中 Pi
+第一版集成的中文设计规格，也是 <code>modules/pi/</code> 的维护说明。Pi
+的全部持久配置均由本仓库管理；~~/.pi/~ 下的 文件是 Home Manager
+的部署目标，而不是应手工维护的事实来源。</p>
+<p>第一版已经交付以下能力：Pi 运行时、provider 级 Headroom
+传输、共享指令和 技能发现、显式路由、子代理能力包和恢复检查点。它与既有
+OpenCode 模块并存， 不替换、不改写 OpenCode 的配置和运行行为。</p>
+<p>本文区分三类内容：</p>
+<ul>
+<li>**已实现**：当前模块已经部署或可由 Home Manager 部署的行为；</li>
+<li>**Pi 原生能力**：有 Pi 官方文档或本机锁定的上游实现依据的能力；</li>
+<li>**预留边界**：未来可通过扩展接入，但当前不应被描述为 Pi
+原生能力的功能。</li>
+</ul>
+<h3 id="设计动机与-pi-的工作哲学">2. 设计动机与 Pi 的工作哲学</h3>
+<p>Pi 的价值不在于复制一个“大而全”的代理平台，而在于将编码代理拆成一组
+可观察、可组合、可替换的本地部件：会话、模型、资源加载器、工具和扩展。
+它的交互核心是一个持续的本地会话；~AGENTS.md~、~SKILL.md~、提示模板和
+TypeScript 扩展在需要时被加载到这个会话中，而不是由不可见的全局编排器
+隐式决定行为。</p>
+<p>本设计据此采用五个原则：</p>
+<ol>
+<li>*显式优于隐式*：用户应当始终知道当前使用的
+profile、provider、模型、</li>
+</ol>
+<p>thinking 等级和传输端点；失败不会悄悄换模型或换供应商。</p>
+<ol>
+<li>*本地状态优于黑盒状态*：Pi 的 JSONL
+会话树负责继续、分叉和克隆；恢复</li>
+</ol>
+<p>检查点仅保存可读的任务摘要，不替代会话，也不复制完整对话。</p>
+<ol>
+<li>*资源按需加载而非一次性塞入上下文*：共享 <code>AGENTS.md</code> 与
+<code>SKILL.md</code></li>
+</ol>
+<p>仍是源码；Pi 的资源加载器负责发现它们，技能正文由 Pi 按需读取。</p>
+<ol>
+<li>*能力通过组合形成*：本仓库将一个 capability pack 实现为小型 Pi
+扩展或</li>
+</ol>
+<p>命名启动器。每个能力都应有清楚的输入、输出、权限和失败方式。</p>
+<ol>
+<li>*传输与策略分离*：Headroom 只解决到 provider
+的传输与上下文预算；模型</li>
+</ol>
+<p>选择、重试和恢复策略在 Pi 层明确表达，不能借由代理层隐藏
+fallback。</p>
+<p>这使 Pi
+适合承担一个可长期维护的个人编码工作台：简单路径保持短，复杂工作
+才通过显式选择的 capability package 加入子代理或
+checkpoint，而不是默认启动一套无法解释的多代理系统。</p>
+<h3 id="已验证的-pi-基建与能力边界">3. 已验证的 Pi 基建与能力边界</h3>
+<table>
+<thead>
+<tr>
+<th>领域</th>
+<th>已采用的 Pi 基建</th>
+<th>设计边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>会话</td>
+<td>持久 JSONL 会话，以及 resume、fork、clone 等会话树语义</td>
+<td>检查点是补充的任务摘要，不能回滚文件或 VCS。</td>
+</tr>
+<tr>
+<td>模型与 provider</td>
+<td>`models.json`、自定义端点、headers、provider/model 选择</td>
+<td>仅声明一个 CLIProxyAPI provider；不配置通用 fallback 链。</td>
+</tr>
+<tr>
+<td>资源</td>
+<td>默认资源加载器发现 `AGENTS.md`、skills、extensions</td>
+<td>共享资源链接/发现，不复制为另一套 Pi 专属规则。</td>
+</tr>
+<tr>
+<td>扩展</td>
+<td>TypeScript extension 的命令、自定义工具和生命周期事件</td>
+<td>capability pack 仅使用已验证 API，且保持局部、可审计。</td>
+</tr>
+<tr>
+<td>工具并发</td>
+<td>同一 assistant 消息中的 sibling tool call 可并发</td>
+<td>不将此推断为跨会话的原生调度系统。</td>
+</tr>
+<tr>
+<td>子代理编排</td>
+<td>Pi 内建 `subagent` 工作流</td>
+<td>使用 Pi 原生单任务、并行和链式分派；不部署仓库自定义调度扩展。</td>
+</tr>
+<tr>
+<td>SDK/RPC</td>
+<td>coding-agent 包提供 SDK 与 RPC 集成面</td>
+<td>当前能力包使用受支持的 extension、JSON mode
+与子进程边界，不引入独立调度服务。</td>
+</tr>
+<tr>
+<td>MCP 与 LSP</td>
+<td>pi 0.87+ 内置 MCP
+客户端（mcp.json、exposure/toolExposure、codemode/tool<sub>search</sub>、OAuth）；标准
+LSP 走 `orbit-lsp.ts`</td>
+<td>MCP：共享基线 `~/.pi/agent/mcp.json` + `orbit-mcp.ts` 从 orbitd
+描述符注册 serena/CRG；pi-mcp-adapter 已退役。</td>
+</tr>
+</tbody>
+</table>
+<p>官方参考： <a
+href="https://github.com/badlogic/pi-mono/tree/main/packages/coding-agent">Pi
+coding agent</a>、 <a
+href="https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/models.md">models</a>、
+<a
+href="https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/extensions.md">extensions</a>、
+<a
+href="https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/skills.md">skills</a>、
+<a
+href="https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/sdk.md">SDK</a>。</p>
+<h3 id="模块架构与事实来源">4. 模块架构与事实来源</h3>
+<pre class="example"><code>home.nix
+└─ pi.nix
+└─ modules/pi/
+├─ default.nix       # Pi 模块入口
+├─ package.nix       # Pi CLI 包
+├─ providers.nix     # provider、模型和 profile 的唯一声明
+├─ resources.nix     # 全局 settings、models 与 AGENTS
+├─ skills.nix        # 显式全局 skill 白名单
+├─ launchers.nix     # pi-code / pi-plan / pi-review / pi-scout
+├─ extensions.nix    # 全局扩展部署和扩展环境变量
+└─ extensions/
+├─ route-status.ts
+└─ recovery.ts
+</code></pre>
+<p><code>home.nix</code> 通过薄入口 <code>pi.nix</code>
+导入模块，并直接导入共享 ~modules/headroom.nix~。 Pi 不改写 OpenCode 的
+provider 路由、核心、MCP 或 LSP 配置，也不直接编辑生成文件。</p>
+<table>
+<thead>
+<tr>
+<th>事实来源</th>
+<th>部署目标</th>
+<th>责任</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>`modules/pi/*.nix`</td>
+<td>`~/.pi/agent/settings.json`、`models.json`、启动器</td>
+<td>可复现的全局运行策略。</td>
+</tr>
+<tr>
+<td>`modules/agents/AGENTS.md`</td>
+<td>`~/.pi/agent/AGENTS.md` 的链接</td>
+<td>两个 agent 客户端共享的全局工作约束。</td>
+</tr>
+<tr>
+<td>`modules/pi/skills.nix`</td>
+<td>启动器的显式 `–skill` 路径</td>
+<td>只允许声明的单个 registry skill，绝不注入整个共享目录。</td>
+</tr>
+<tr>
+<td>`modules/pi/extensions/*.ts`</td>
+<td>`~/.pi/agent/extensions/`</td>
+<td>全局、本地 capability packs 的可审计实现。</td>
+</tr>
+<tr>
+<td>用户本地 secret 环境文件</td>
+<td>启动器进程环境</td>
+<td>凭据；从不写入 Nix store、JSON 或 checkpoint。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="运行时与官方包选择">5. 运行时与官方包选择</h3>
+<p>交互式运行时以 flake 锁定的 Pi 上游 GitHub 源为基础构建。它包含
+CLI、会话、资源加载、extensions、SDK 与 RPC 入口；~pi-src~ input
+当前锁定的提交提供 alternate-screen 固定底部布局。
+<code>pi-ai~、~pi-agent-core</code> 与 <code>pi-tui</code> 是
+coding-agent 的底层/传递依赖，因而 不被单独安装或配置；实验性的
+<code>pi-server</code> 不在第一版范围内。</p>
+<table>
+<thead>
+<tr>
+<th>官方包</th>
+<th>在本设计中的定位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>`@earendil-works/pi-coding-agent`</td>
+<td>唯一直接使用的 CLI 与扩展运行入口。</td>
+</tr>
+<tr>
+<td>`@earendil-works/pi-ai`</td>
+<td>provider/model 抽象的底层能力，随 coding-agent 传递提供。</td>
+</tr>
+<tr>
+<td>`@earendil-works/pi-agent-core`</td>
+<td>工具调用与 agent runtime 的底层能力，随 coding-agent 传递提供。</td>
+</tr>
+<tr>
+<td>`@earendil-works/pi-tui`</td>
+<td>终端 UI 基建，第一版不直接定制。</td>
+</tr>
+<tr>
+<td>`@earendil-works/pi-server`</td>
+<td>实验性组件，明确排除。</td>
+</tr>
+</tbody>
+</table>
+<p>Pi 官方没有已验证的 capability-pack、Nix 或 Home Manager
+官方包。因此， <code>modules/pi/extensions/</code> 是本仓库定义并维护的
+capability-pack 格式，不应 包装成“Pi 官方能力包”。</p>
+<p>官方包参考： <a
+href="https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-agent/package.json">coding-agent</a>、
+<a
+href="https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/ai/package.json">AI
+runtime</a>、 <a
+href="https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/agent/package.json">agent
+core</a>、 <a
+href="https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/tui/package.json">TUI</a>、
+<a
+href="https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-agent/docs/packages.md">packages</a>。</p>
+<h3 id="providerheadroom-与无回退策略">6. Provider、Headroom
+与无回退策略</h3>
+<h4 id="传输拓扑">6.1 传输拓扑</h4>
+<pre class="example"><code>Pi launcher / OpenCode
+└─ CLIProxyAPI / http://127.0.0.1:8787/v1
+└─ org.hujia.headroom.cliproxyapi (launchd)
+└─ https://cpamc.zulong.com:30443/v1
+</code></pre>
+<p>Pi 与 OpenCode 共享由 CLIProxyAPI provider metadata 派生的
+<code>org.hujia.headroom.cliproxyapi</code> launchd agent 和端口
+~8787~。Pi 的 Nix 断言要求启用的 CLIProxyAPI Headroom metadata
+恰好一项；零项或多项都会使求值失败。</p>
+<p>Headroom 的职责是 provider 级传输：它是 Pi 到上游的稳定本地端点，也是
+上下文预算可观测性的承载位置。它不决定任务角色、不自动选取备用
+provider， 也不保存 API key。Authorization header 由 Pi
+客户端携带并透传。</p>
+<h4 id="显式模型策略">6.2 显式模型策略</h4>
+<p><code>providers.nix</code> 是 provider、模型能力和 profile
+映射的唯一来源。当前 profile 如下：</p>
+<table>
+<thead>
+<tr>
+<th>启动器</th>
+<th>模型</th>
+<th>thinking</th>
+<th>交互意图</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>`pi-code`</td>
+<td>`gpt-6-sol`</td>
+<td>medium</td>
+<td>常规实现、局部修复和推进任务。</td>
+</tr>
+<tr>
+<td>`pi-plan`</td>
+<td>`gpt-6-astra`</td>
+<td>high</td>
+<td>方案、拆解和复杂推理。</td>
+</tr>
+<tr>
+<td>`pi-review`</td>
+<td>`gpt-6-astra`</td>
+<td>high</td>
+<td>风险、代码和设计审查。</td>
+</tr>
+<tr>
+<td>`pi-scout`</td>
+<td>`gpt-6-luna`</td>
+<td>low</td>
+<td>有界仓库探索与信息检索。</td>
+</tr>
+</tbody>
+</table>
+<p>profile 是一个明确的起点，而不是权限或路由锁。用户若在 Pi
+内切换模型或 thinking，~/route-status~ 会显示实际选择。失败时，Pi
+不会尝试另一个模型； 用户根据状态提示选择重试、调整模型或检查
+transport。这保留了失败因果关系， 避免隐式 fallback
+让成本、能力和结果来源不可解释。</p>
+<p>**项目路由的新鲜度守卫**：全局路由矩阵（providers.nix）变更后，散落各项目
+的 <code>.pi/settings.json</code>
+可能仍钉着旧档位。两级机制保证启动正确与配置自愈， 且不引入隐式模型
+fallback：</p>
+<ol>
+<li>启动器守卫（launchers.nix，只读）：注入 <code>--model</code>
+前校验</li>
+</ol>
+<p><code>routes.&lt;tier&gt;.model</code> 与 <code>defaultModel</code>
+是否仍在部署清单 <code>models.json</code> 中；~/pi-init~
+生成的项目路由还会比对全局矩阵指纹（~config-fingerprint~），
+预设过时则整面回落 profile 档。守卫只决定“是否回落 profile 档”，不悄悄
+换模型。</p>
+<ol>
+<li>session 启动清理（project-config
+扩展）：失效模型引用按条目删除；预设</li>
+</ol>
+<p>指纹落后时重置
+<code>routes~/~defaultModel~/~defaultThinkingLevel</code> 并刷新指纹。
+手工配置（无指纹）只做失效对账，永不因全局矩阵变更被重置。清理动作 通过
+session 启动通知向用户公开，保留结果来源可解释性。</p>
+<h4 id="凭据交互">6.3 凭据交互</h4>
+<p>Pi 0.83.0 的 <code>apiKey</code>
+字段中，裸字符串会被视为字面量；因此生成的 <code>models.json</code> 写入
+~$CLIPROXYAPI<sub>APIKEY</sub>~，以显式插值该环境变量而不写入密钥值。启动器先加载本地
+secret 环境； 仅在当前目录不存在 ~.pi/settings.json~、并且将使用内置
+CLIProxyAPI profile 时，
+才检查该变量。存在项目设置时，provider/model/thinking 完全由 Pi
+原生项目配置 决定，启动器不会以 CLIProxyAPI 凭据门禁阻断其他本地
+provider。</p>
+<ol>
+<li>若可读，加载 ~$HOME/.config/secrets/environment.env~；</li>
+<li>无项目设置时检查
+<code>CLIPROXYAPI_API_KEY~，缺失则以退出码 ~64</code> 终止；</li>
+<li>项目设置存在时不传任何部分 route
+flag，也不预解析或验证项目配置；</li>
+<li>通过包装器启动固定的 Nix store Pi 二进制，并保留 Pi
+的上下文文件加载。</li>
+</ol>
+<h3 id="交互设计从启动到恢复">7. 交互设计：从启动到恢复</h3>
+<h4 id="正常编码路径">7.1 正常编码路径</h4>
+<ol>
+<li>用户按任务性质启动 <code>pi-code~、~pi-plan~、~pi-review</code> 或
+~pi-scout~。</li>
+<li>无项目设置时启动器执行 CLIProxyAPI 凭据门禁并传入固定
+profile；存在</li>
+</ol>
+<p><code>$PWD/.pi/settings.json</code> 时不传 provider、model 或
+thinking。</p>
+<ol>
+<li>启动器总是使用 ~–no-skills~，再显式传入 registry 白名单与存在的</li>
+</ol>
+<p>~$PWD/.pi/skills~；不会禁用 Pi 的 AGENTS 上下文链。</p>
+<ol>
+<li>用户在 Pi
+会话中工作。会话原生支持继续、分叉和克隆，适合保留探索分支或</li>
+</ol>
+<p>从已验证节点重新出发。</p>
+<ol>
+<li>需要检查运行状态时输入 ~/route-status~。它显示当前有效
+model、thinking、</li>
+</ol>
+<p>profile、Headroom 端点和“手动恢复、无自动 fallback”的策略。</p>
+<p>如果用户在会话内切换模型，route-status 扩展通过 Pi 的 model/thinking
+选择 事件更新状态。若 assistant turn 以 provider
+错误结束，它会立即显示当前路由
+和手动恢复指引，而不在后台发起另一条路由。</p>
+<h4 id="子代理分派">7.2 子代理分派</h4>
+<p>子代理编排直接使用 Pi 内建的 <code>subagent</code>
+工作流。它不依赖本仓库部署的 capability package、额外 extension
+或特定角色定义；具体的任务拆分、并发度和上下文策略由当前 Pi
+版本及会话配置负责。</p>
+<h4 id="检查点与恢复交互">7.3 检查点与恢复交互</h4>
+<p>Pi 会话树适合保存完整历史，但恢复时用户通常需要的是一段简短、可验证的
+“工作交接卡”。~/checkpoint~ 解决的是这个问题。</p>
+<p>用户必须显式提交五段结构化状态：</p>
+<pre class="example"><code>goal=...; facts=...; verify=...; risks=...; next=...
+</code></pre>
+<p>扩展拒绝缺失或为空的字段，随后加入安全的会话元数据和受限的
+<code>git status --short</code> 结果，生成：</p>
+<pre class="example"><code>Goal
+Verified facts
+Changed files
+Pending verification
+Risks and blockers
+Next action
+</code></pre>
+<p>记录写到
+~~/.pi/agent/checkpoints/&lt;timestamp&gt;.md~。保存前会限制字段长度并脱敏
+key、token、password、secret 的赋值以及 Bearer 值；它不读取完整
+transcript， 也不读取 session JSONL。checkpoint
+不能恢复或撤销文件，更不能替代 Git；它的 作用是让
+resume、fork、clone、上下文压缩或跨会话交接后，仍能快速恢复“已证实
+什么、尚需证实什么、下一步做什么”。</p>
+<h3 id="capability-packs-的责任与交互边界">8. Capability Packs
+的责任与交互边界</h3>
+<table>
+<thead>
+<tr>
+<th>Pack</th>
+<th>入口</th>
+<th>输入</th>
+<th>输出</th>
+<th>明确不做</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Explicit routing</td>
+<td>`/route-status` 与 Pi 选择事件</td>
+<td>当前 Pi model/thinking、profile 元数据</td>
+<td>当前路由和失败恢复提示</td>
+<td>不改写模型、不触发 fallback。</td>
+</tr>
+<tr>
+<td>Subagent delegation</td>
+<td>`subagent` 工具与 workflow prompts</td>
+<td>显式任务、角色、chain 或 parallel 编排</td>
+<td>隔离上下文中的结果、流式进度和 usage</td>
+<td>不默认加载；不共享 transcript 或 SessionManager；不形成 Pi
+原生调度服务。</td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>`/checkpoint`</td>
+<td>五个显式任务字段</td>
+<td>脱敏的六段恢复记录</td>
+<td>不解析完整会话、不回滚文件、不处理秘密。</td>
+</tr>
+<tr>
+<td>MCP registration</td>
+<td>`orbit-mcp.ts` + `pi.registerMcpServer`</td>
+<td>launcher 写入的 `PI<sub>ORBITSERVICES</sub>` 回环 endpoint</td>
+<td>动态注册的 serena/CRG 工具，只读 profile 白名单</td>
+<td>`/reload` 同名替换注册；无 lazy 连接，不伪装为 orbird
+之外的来源。</td>
+</tr>
+</tbody>
+</table>
+<p>这种粒度的划分避免 capability pack 变成不透明的大脚本：每个 pack
+的触发点、
+数据流、最小权限和失败方式均可在一个扩展文件中审计与测试。</p>
+<h3 id="安全与数据处理">9. 安全与数据处理</h3>
+<ul>
+<li>不生成 ~auth.json~，不将 API key、token 或 secret 写入 Nix
+store、JSON、</li>
+</ul>
+<p>日志或 checkpoint。</p>
+<ul>
+<li>仅内置 CLIProxyAPI profile
+在执行前验证凭据；错误消息不会回显值。</li>
+<li>子代理不接收主会话
+transcript；每个子进程仅接收角色系统提示和明确的委派任务。</li>
+<li>子代理工具权限由角色 frontmatter
+明确声明；项目级角色在交互模式下须经确认。</li>
+<li>Checkpoint 只包含用户提供的结构化摘要、脱敏元数据和受限 Git
+状态。</li>
+<li>Pi session 数据仍是本地用户状态，不由本仓库提交。</li>
+<li>扩展是本地声明式源文件；第一版不自动安装未固定版本的第三方
+capability pack。</li>
+</ul>
+<h3 id="当前非目标与后续演进门槛">10. 当前非目标与后续演进门槛</h3>
+<p>第一版明确不做以下事项：</p>
+<ul>
+<li>替换 OpenCode，或迁移/改写其已有配置；</li>
+<li>provider-chain fallback 与静默模型切换；</li>
+<li>独立的通用子代理调度服务；</li>
+<li>管理凭据、提交 Pi session，或引入实验性 ~pi-server~。</li>
+</ul>
+<p>后续若要增加外部工具包或更完整的子代理编排，必须先满足：</p>
+<ol>
+<li>从 Pi 官方文档或当前安装版本源码确认 API、生命周期和错误语义；</li>
+<li>明确它是 Pi 原生能力还是本仓库的 extension integration；</li>
+<li>为权限、失败、数据传递和用户可见状态定义可测试的边界；</li>
+<li>不改变“显式路由、无隐式 fallback、秘密不落盘”的既有不变量。</li>
+</ol>
+<h3 id="验收与维护检查">11. 验收与维护检查</h3>
+<ol>
+<li><code>nix-instantiate --parse pi.nix modules/pi/*.nix</code>
+成功。</li>
+<li>每个已配置 Darwin host 都能求值，并包含受控 Pi 启动器、Pi
+资源和</li>
+</ol>
+<p><code>org.hujia.headroom.cliproxyapi~。 3. ~system.build.toplevel</code>
+的 dry-run 成功，且不改变 OpenCode 生成输出。</p>
+<ol>
+<li><code>pi~、~pi-code~、~pi-plan~、~pi-review~、~pi-scout</code>
+在无项目设置且缺少</li>
+</ol>
+<p>凭据时安全拒绝；存在项目设置时将完整路由交给 Pi 原生配置。</p>
+<ol>
+<li><code>/route-status</code> 随模型和 thinking
+切换反映实际状态，并在失败时给出手动恢复。</li>
+<li>Pi 内建 <code>subagent</code>
+工作流可用于单任务、并行和链式分派，不依赖仓库自定义调度扩展。</li>
+<li><code>/checkpoint</code> 生成六段、脱敏、无 transcript
+的恢复记录。</li>
+<li>Pi 能发现共享 <code>AGENTS.md</code> 与既有 ~SKILL.md~。</li>
+<li>文档与 UI 将子代理描述为 Pi
+原生能力，不声称存在仓库自定义调度扩展。</li>
+</ol>
+<p>模块测试位于 ~modules/pi/tests/~；修改任一扩展后，至少执行：</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> <span class="at">--test</span> modules/pi/tests/<span class="pp">*</span>.test.mjs</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">nix-instantiate</span> <span class="at">--parse</span> pi.nix modules/pi/<span class="pp">*</span>.nix</span></code></pre></div>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

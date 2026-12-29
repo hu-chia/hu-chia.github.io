@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>org 强调标记 CJK 边界：双机制与修复 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">org 强调标记 CJK 边界：双机制与修复</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.944Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="org-强调标记-cjk-边界双机制与修复">org 强调标记 CJK
+边界：双机制与修复</h2>
+<h3 id="结论">结论</h3>
+<p>org 的强调/等宽标记（波浪号、星号、等号围起来的行内代码与粗斜体）的
+边界白名单默认纯 ASCII：标记紧贴 CJK 或全角标点时*整段不解析*——中文
+笔记里行内代码大面积失效。2026-10-20 全 wiki 实测：8180 处等宽标记中 54%
+边界失效，波浪号裸露显示。</p>
+<p>org 存在*两套解析机制*，修复必须分层：</p>
+<ul>
+<li>*font-lock 显示层*（编辑器渲染）：*可配置*。把 <code
+class="verbatim">[:nonascii:]</code> 并入
+<code>org-emphasis-regexp-components</code> 的 pre/post 边界，调
+<code>org-set-emph-re</code> 重编译 <code>org-emph-re</code> /
+~org-verbatim-re~。</li>
+<li>*org-element 解析层*（导出、org-roam 摘要、org-element-context）：
+边界规则硬编码，不读取该变量，*无法配置*。产物侧补 ASCII 空格兜底。</li>
+</ul>
+<h3 id="细节">细节</h3>
+<ul>
+<li>重编译签名（org 9.7.11 实证）：=(org-set-emph-re 'VAR VAL)= 的 VAL
+必须传 components 的*完整新值*（内部
+<code>set-default-toplevel-value</code> 写回后再编译）；社区流传的「传
+~org-emphasis-alist~」写法在 9.7 报 ~wrong-type-argument~。</li>
+<li>ASCII 字母邻接（如
+=x*a*b=）仍不解析——扩展零误伤，英文行为不变。</li>
+<li>验证注意：<code>org-hide-emphasis-markers</code> 开启时，匹配成功的
+marker 字符被隐藏（查 marker 处 face 得 nil 是正常现象，应查内容字符）；
+<code class="verbatim">delay-mode-hooks</code> 下的探针 buffer font-lock
+可能未启用，正则 <code>string-match</code> 才是决定性验证。</li>
+<li>Su 修复（2026-10-20，darwin commit 8534e89，已部署）：
+<code>modules/emacs/su/modules/note/org.org</code> 加 <code
+class="verbatim">with-eval-after-load 'org</code> 块，显示层全 wiki
+存量复活；md2org（darwin commit 4a18a9b）：转换时 边界不合法处自动补
+ASCII 空格，保证产物在*默认* org（导出、无本
+配置的机器）下解析层同样正确。两层互补，不冲突。</li>
+</ul>
+<h3 id="关联">关联</h3>
+<ul>
+<li>Darwin 环境工作台</li>
+<li><a href="/notes/su-emacs-发行版-设计规格-v2.html">Su Emacs
+发行版：设计规格（v2）</a></li>
+</ul>
+<h3 id="来源">来源</h3>
+<ul>
+<li>2026-10-20 会话：md2org 导入质量修复（Cross 执行器重构设计节点的
+转换残留分析）过程中的 CJK 边界调研；memory 指针
+~org-emphasis-cjk-borders~。</li>
+</ul>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

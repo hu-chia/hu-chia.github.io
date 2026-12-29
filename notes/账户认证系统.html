@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>账户认证系统 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">账户认证系统</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.942Z">2026-12-29</time><a class="tag" href="/tags.html#tag-ide">ide</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="需求分析">需求分析</h2>
+<p>游戏服务器集群包含多组不同的提供业务服务的服务器，客户端可以通过一个微服务网关访问所有的服务。不同的服务、不同的
+API 对于客户端的权限有不同的要求。</p>
+<ol>
+<li>微服务网关不做或只做最简单的鉴权工作（在无须引入额外的进程间通信的前提下）；</li>
+<li>客户端接入的实现简单，不会引入很多的工作量；</li>
+<li>登录和认证分离，不同的账号系统不影响认证的实现；</li>
+<li>可以防止一个账号同时在多个客户端上完成登录（实现顶号）；</li>
+<li>不依赖具体的网络连接或应用层通信协议，在客户端断线重连的情况下无须重复认证；</li>
+<li>支持踢下线（单独踢下线，全服踢下线）；</li>
+<li>可以按照接口设定权限（统一封禁某接口、单独封禁某用户访问某接口的权限）；</li>
+</ol>
+<h2 id="设计">设计</h2>
+<p><a href="/notes/what-s-jwt.html">What's JWT?</a></p>
+<p>服务器维护一个分布式的会话状态，该会话存储在 MongoDB 或 Redis
+中，该会话有一个较长的过期时间（24~48h），并允许续期。</p>
+<p>会话 ID 和一些不可变的关键用户数据（第三方账户系统的 OpenID
+或访问令牌、用户 ID、角色
+ID、注册时间、登录时间等）在认证时作为令牌颁发给客户端，客户端在
+<strong>每次请求</strong>
+中包含该令牌，服务器可以直接从令牌中提取数据来支撑业务逻辑，来避免频繁查询会话
+ID 带来的开销。</p>
+<ul>
+<li>令牌生成算法： <code
+class="verbatim">Base64URL(JSON-Payload) + "." + Base64URL( HMACSHA256( JSON-Payload, "secret" + sessoon-id ))</code>
+。</li>
+<li>密钥：保存在配置文件中，在集群内所有的进程间共享。</li>
+<li>JSON-Payload
+的内容可以扩展，但仅应包含可共享给客户端的不可变数据，可变数据或不宜共享给客户端的数据如推送队列、权限清单、会话状态、封禁信息等等在会话数据中保存。</li>
+</ul>
+<p>单独设计账号登录模块，账号登录模块可以实现若干种不同的登录方式，客户端可以指定自己需要使用的登录方式。账号认证通过时，认证服务创建会话，并为客户端颁发令牌。</p>
+<h3 id="创建账户或登录">创建账户或登录</h3>
+<ol>
+<li>用户通过第三方账号系统实现认证，并获得该账号系统提供的认证信息，其中应当包含第三方账号系统的
+OpenID 和服务端通过该账号系统完成鉴权所需的其他数据。</li>
+<li>客户端把该第三方账号系统提供的认证信息发送给账号登录模块，账号登录模块调用第三方账号系统的
+SDK 完成鉴权，通过后在数据库中通过第三方账号系统的 OpenID 查询该 OpenID
+绑定的账号。
+<ul>
+<li>已存在该账号时，通过账号的用户 ID
+查找该用户关联的游戏角色数据和区服选择历史记录。</li>
+<li>不存在该账号时，生成一个新的账号。</li>
+</ul></li>
+<li>服务器通过账号的用户 ID 创建一个会话。
+<ul>
+<li>当已有会话存在时，注销原有的会话。</li>
+</ul></li>
+<li>服务器返回部分区服列表，包含用户最近登录的区服、用户已创建的角色、会话
+ID。</li>
+<li>用户选择一个区服尝试进入，客户端把该区服的区服 ID 连同会话 ID
+发送给服务器。</li>
+<li>可选：账号登录模块调用权限认证模块或排队模块，获得该区服的访问权限。</li>
+<li>账号登录模块生成一个访问令牌。</li>
+<li>登录流程完成，客户端在接下来的每笔请求中包含访问令牌。</li>
+</ol>
+<p>客户端应当把访问令牌持久化到客户端本地存储中，在不同的网络连接中使用同样的访问令牌，这样可以解耦登录状态和网络连接的状态。甚至，客户端进程退出重新登录时，客户端可以跳过
+SDK 登录和选服流程，使用上次的访问令牌继续游戏。</p>
+<h4 id="游客登录">游客登录</h4>
+<p>游客登录按照一种第三方账号系统实现，该账号系统内置在客户端中。</p>
+<ol>
+<li>客户端使用设备 ID 作为认证数据；</li>
+<li>服务器使用该设备 ID 生成 OpenID 并创建用户；</li>
+</ol>
+<h3 id="新增第三方账号绑定">新增第三方账号绑定</h3>
+<p>第三方账号系统的数据在账户文档中已嵌入式文档的数组存储，因此可以允许绑定多个甚至类型重复的第三方账号。</p>
+<h3 id="注销登录">注销登录</h3>
+<p>客户端删除本地存储的访问令牌即注销登录。</p>
+<h3 id="鉴权">鉴权</h3>
+<p>网关服务校验访问令牌的合法性实现基本的鉴权，生成令牌的密钥不会同步给客户端，因此只需要使用服务端的密钥检查客户端的访问令牌是否合法，就可以确认该令牌是不是服务器颁发的合法令牌。</p>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>实现方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>踢玩家下线</td>
+<td>修改网关配置，设置指定会话 ID 不可访问全部接口</td>
+</tr>
+<tr>
+<td>踢全服玩家下线</td>
+<td>修改网关配置，关闭指定区服的访问</td>
+</tr>
+<tr>
+<td>封禁指定用户对某接口的访问</td>
+<td>修改网关配置，设置指定用户 ID 不可访问指定接口</td>
+</tr>
+<tr>
+<td>封禁全服用户对某接口的访问</td>
+<td>修改网关配置，设置所有用户 ID 不可访问指定接口</td>
+</tr>
+</tbody>
+</table>
+<h2 id="关联">关联</h2>
+<ul>
+<li><a href="/notes/what-s-jwt.html">What's JWT?</a></li>
+</ul>
+</div>
+</article><section class="backlinks"><h2>反向链接</h2><ul><li><a href="/notes/what-s-jwt.html">What&#39;s JWT?</a></li></ul></section>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

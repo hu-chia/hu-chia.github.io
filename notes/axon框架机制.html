@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Axon框架机制 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">Axon框架机制</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.942Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="逻辑的触发与执行">逻辑的触发与执行</h2>
+<h3 id="命令">命令</h3>
+<p>命令对象被包装进 <code class="verbatim">CommandMessage</code>
+中，在命令总线 <code class="verbatim">CommandBus</code>
+上分发到指定的命令处理程序 <code class="verbatim">CommandHandler</code>
+。 命令的客户端可以指定一个 <code
+class="verbatim">CommandCallback</code>
+在命令执行结束后获得命令的结果。</p>
+<p><code class="verbatim">CommandGateway</code>
+是在命令总线的基础上的抽象。</p>
+<p>命令总线决定命令怎样被执行：</p>
+<h4 id="simplecommandbus"><code
+class="verbatim">SimpleCommandBus</code></h4>
+<ol>
+<li>在分派命令的线程中直接执行命令；</li>
+<li>处理命令后，在同线程发布命令产生的事件；</li>
+<li>命令执行后，在同线程保存修改后的聚合；</li>
+</ol>
+<h4 id="asynchronouscommandbus"><code
+class="verbatim">AsynchronousCommandBus</code></h4>
+<p>使用一个 `Executor` 在不同的线程执行命令。
+可以通过配置调整该命令总线的行为。</p>
+<h4 id="disruptorcommandbus"><code
+class="verbatim">DisruptorCommandBus</code></h4>
+<p>为了解决并发访问相同聚合时的争用问题（其他事件处理程序通常使用锁），这个命令处理程序在
+<code class="verbatim">Disruptor</code> 的基础上设计了两组线程：</p>
+<ol>
+<li>第一组线程执行命令处理程序，更改聚合的状态；</li>
+<li>第二组线程存储和发布在命令处理程序中生成的事件。</li>
+</ol>
+<hr />
+<h4 id="分布式命令总线">分布式命令总线</h4>
+<p>分布式命令总线实质上是通过路由键把命令消息路由到多个不同进程中的本地命令总线。
+分布式命令总线通过配置负荷系数和路由策略来调整它的行为。</p>
+<ol>
+<li><p><code class="verbatim">AxonServerCommandBus</code></p>
+<p>来自官方的实现。</p></li>
+<li><p><code class="verbatim">DistributedCommandBus</code></p>
+<p>一个通用的基类，官方提供两种它的扩展：</p>
+<ul>
+<li>SpringCloud</li>
+<li>JGroups</li>
+</ul></li>
+</ol>
+<h3 id="事件">事件</h3>
+<ul>
+<li>每个事件处理程序属于一个 <code
+class="verbatim">Processing Group</code>
+，在这里进行一些非功能性配置，如错误处理、排序；</li>
+<li>每个 <code class="verbatim">EventProcessor</code> 负责一个或多个
+<code class="verbatim">Processing Group</code>
+，在这里定义线程模型和更细粒度的错误处理；</li>
+</ul>
+<p>所有的事件处理器都有一个名称，具有相同名称的两个事件处理器被认为是同一处理器的两个实例。
+该处理器的默认名称是处理程序类的包名。 可以通过注解 <code
+class="verbatim">@ProcessingGroup</code> 设置该名称。</p>
+<p>可以通过配置来控制：</p>
+<ul>
+<li>事件处理程序和处理组的对应关系；</li>
+<li>处理组和事件处理器的对应关系；</li>
+</ul>
+<p>默认情况下，事件会被分配到流式处理器。</p>
+<p><code class="verbatim">EventProcessor</code> 有两种： <code
+class="verbatim">subscribing</code> 和 <code
+class="verbatim">streaming</code> 。</p>
+<h4 id="subscribing"><code class="verbatim">subscribing</code></h4>
+<p>这种事件处理器订阅事件源，并被发布该事件的线程调用。</p>
+<h4 id="streaming"><code class="verbatim">streaming</code></h4>
+<p>这种事件处理器使用它自己的线程从事件源拉取事件。
+框架提供了两种流式处理器的事件：</p>
+<ol>
+<li><p>Tracking Event Processor</p>
+<p>当存在事件存储（ <code class="verbatim">EventStore</code>
+），由于事件存储是一个 <code
+class="verbatim">StreamableMessageSource</code>
+，默认情况下将使用这种事件处理器。
+不存在事件存储时，将回退到订阅风格的事件处理器。</p>
+<p>它使用单独的线程来检索从 <code
+class="verbatim">StreamableMessageSource</code> 取得的事件。
+启动流处理器时，它将通过配置的 <code
+class="verbatim">StreamableMessageSource</code>
+打开一个事件流。第一次启动时，它将从流的尾部遍历所有的事件，并通过存储跟踪令牌来维护进度。</p></li>
+<li><p>Pooled Streaming Event Processor</p>
+<p>这种事件处理器和 <code
+class="verbatim">Tracking Event Processing</code>
+在使用层面区别不大，在内部的线程管理和事件的划分上存在一些差异。</p></li>
+</ol>
+<h3 id="查询">查询</h3>
+<p>框架支持几种类型的查询：</p>
+<h4 id="简单查询">简单查询</h4>
+<p>类似简单的方法调用，在发出查询的线程上执行。</p>
+<h4 id="订阅查询">订阅查询</h4>
+<p>订阅查询第一个结果类似简单查询，在发出查询的线程上执行。剩余的结果由事件处理器发布，线程模型遵循事件处理器的线程模型。</p>
+<h4 id="流式查询">流式查询</h4>
+<p>类似简单查询，在发出查询的线程上创建流，流中元素的来源取决于流的配置。</p>
+<h2 id="存储和加载">存储和加载</h2>
+<h3 id="命令模型">命令模型</h3>
+<h4 id="标准存储库">标准存储库</h4>
+<p>存储聚合的实际状态，使查询组件和命令模型可以共享相同的信息。</p>
+<h4 id="事件源存储库">事件源存储库</h4>
+<p>存储聚合生成的一系列事件，根据这些事件，可以随时恢复聚合的状态。</p>
+<h4 id="聚合工厂">聚合工厂</h4>
+<p>定义如何根据给定的事件流创建聚合的实例。</p>
+<ul>
+<li><code class="verbatim">GenericAggregateFactory</code>
+通用聚合工厂；</li>
+<li><code class="verbatim">SpringPrototypeAggregateFactory</code>
+可以在聚合中注入 <code class="verbatim">Spring</code> 的依赖项；</li>
+</ul>
+<h3 id="查询模型">查询模型</h3>
+<p>查询模型可以订阅事件，使用标准存储库，或者创建自己特定于业务逻辑的存储。</p>
+<h2 id="关联">关联</h2>
+<ul>
+<li><a href="/notes/interview-preparation.html">Interview
+Preparation</a></li>
+<li><a href="/notes/effective-java-logging.html">Effective Java
+Logging</a></li>
+</ul>
+</div>
+</article><section class="backlinks"><h2>反向链接</h2><ul><li><a href="/notes/缺氧-中的工人任务分配系统.html">《缺氧》中的工人任务分配系统</a></li><li><a href="/notes/effective-java-logging.html">Effective Java Logging</a></li><li><a href="/notes/interview-preparation.html">Interview Preparation</a></li></ul></section>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

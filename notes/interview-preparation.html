@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interview Preparation · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">Interview Preparation</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.942Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><h2 id="self-introduction">Self Introduction</h2>
+<p>Hi, my name is Hujia, and I’m a backend developer with six years of
+experience specializing in Java server-side development. Over the years,
+I’ve gained expertise in designing, building, and deploying modern
+server applications, and I’ve had the privilege of leading technical
+efforts on large-scale projects.</p>
+<p>After graduating from university, I joined my current company and
+began focusing on backend business logic development. I used pure Java
+to develop various gameplay features such as matchmaking, battles, and
+card drawing for games. Additionally, I utilized frameworks like Spring
+Boot to implement micro services. Later, I conducted API performance and
+stress testing using a pseudo-client developed with Netty. During this
+period, I also built a monitoring system for the servers using
+Micrometer, Prometheus, and Grafana. Subsequently, I independently took
+charge of a game server project, where I rewrote our previous TCP-based
+network stack on top of WebSocket. I introduced asynchronous and
+reactive programming tools to improve service throughput and reduced
+runtime reflection overhead by adopting static code generation
+techniques. These efforts significantly lowered server maintenance costs
+and enabled the game to reliably support hundreds of thousands of
+players on its launch day.</p>
+<p>Through these experiences, I not only strengthened my technical
+skills but also developed a deep understanding of the gaming industry
+and the importance of a reliable, scalable backend infrastructure for
+user experience.</p>
+<p>What drives me is the opportunity to create simple yet reliable
+solutions for complex business needs. I’m looking forward to
+contributing my skills to your team and tackling challenging projects
+that push the boundaries of technology. Thank you for this
+opportunity.</p>
+<h2 id="java-technology-glossary">Java Technology Glossary</h2>
+<table>
+<thead>
+<tr>
+<th>Word</th>
+<th>Translation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>simultaneously</td>
+<td>adv. 同时发生, 一齐, 同时, 同时存在</td>
+</tr>
+<tr>
+<td>asynchronous</td>
+<td>adj. 不同时的, 不同期的, 异步的</td>
+</tr>
+<tr>
+<td>inspect</td>
+<td>vt &amp; vi. 检查, 检阅, 检验</td>
+</tr>
+<tr>
+<td>manipulate</td>
+<td>vt. 操纵, 利用, 操作, 巧妙地处理, 假造</td>
+</tr>
+<tr>
+<td>evaluation</td>
+<td>n. [计] 鉴定; 评价; 求值</td>
+</tr>
+<tr>
+<td>reclaim</td>
+<td>vt. 开垦, 改造, 感化, 纠正, 回收</td>
+</tr>
+<tr>
+<td>optimize</td>
+<td>vt. [计] 优化</td>
+</tr>
+<tr>
+<td>Microbenchmarking</td>
+<td>n. 微基准测试</td>
+</tr>
+<tr>
+<td>fundamental</td>
+<td>n. 基本原理, 原则, 基波</td>
+</tr>
+<tr>
+<td></td>
+<td>adj. 基本的, 重要的, 原音的</td>
+</tr>
+<tr>
+<td>full-duplex communication</td>
+<td>n. 全双工通信</td>
+</tr>
+<tr>
+<td>serialization</td>
+<td>n. 连载 [计] 串行化</td>
+</tr>
+<tr>
+<td>storage</td>
+<td>n. 存储器, 储藏, 保管, 库存, 仓库</td>
+</tr>
+<tr>
+<td>lightweight</td>
+<td>adj. [计] 轻便的, 轻量的</td>
+</tr>
+<tr>
+<td>data-interchange</td>
+<td>n. [电] 资料交换</td>
+</tr>
+<tr>
+<td>extensible</td>
+<td>adj. [机] 可延伸的, 延伸性的</td>
+</tr>
+<tr>
+<td>data representation</td>
+<td>n. [计] 数据表示(法)</td>
+</tr>
+<tr>
+<td>neutral</td>
+<td>adj. 中立的</td>
+</tr>
+<tr>
+<td>modular</td>
+<td>n. [计] 积木式的; 模块化的</td>
+</tr>
+<tr>
+<td>architectural style</td>
+<td>n. [计] 架构风格</td>
+</tr>
+<tr>
+<td>fulfill</td>
+<td>vt. 实践, 履行, 实行, 完成, 结束, 满足</td>
+</tr>
+<tr>
+<td>authorization</td>
+<td>n. 授权, 许可</td>
+</tr>
+<tr>
+<td>forgery</td>
+<td>n. 伪造, 伪造罪, 伪造物</td>
+</tr>
+<tr>
+<td>vulnerability</td>
+<td>n. [计] 漏洞</td>
+</tr>
+<tr>
+<td>compliance</td>
+<td>n. 遵从, 顺从, 屈从</td>
+</tr>
+<tr>
+<td>temporary</td>
+<td>n. [计] 临时</td>
+</tr>
+<tr>
+<td>continuous</td>
+<td>adj. [计] 连续的</td>
+</tr>
+<tr>
+<td>mechanism</td>
+<td>n. 机械, 机构, 结构, 机理, 技巧</td>
+</tr>
+<tr>
+<td>cascade</td>
+<td>v. [计] 层叠, 级联</td>
+</tr>
+<tr>
+<td>resilience</td>
+<td>n. 弹性; 弹力; 快速恢复的能力; 回弹</td>
+</tr>
+<tr>
+<td>flexible</td>
+<td>adj. 灵活的; 易弯曲的; 柔韧的; 易被说服的</td>
+</tr>
+<tr>
+<td>minimize</td>
+<td>v. [计] 最小化</td>
+</tr>
+<tr>
+<td>downtime</td>
+<td>n. [计] 停机时间</td>
+</tr>
+<tr>
+<td>canary</td>
+<td>n. 金丝雀</td>
+</tr>
+<tr>
+<td>gradual</td>
+<td>adj. 渐进的</td>
+</tr>
+<tr>
+<td>mitigate</td>
+<td>vt. 温和, 缓和, 减轻</td>
+</tr>
+<tr>
+<td>visualization</td>
+<td>n. [计] 可视化</td>
+</tr>
+<tr>
+<td>theorem</td>
+<td>n. [数] 定理</td>
+</tr>
+<tr>
+<td>partition tolerance</td>
+<td>n. [计] 分区容错</td>
+</tr>
+<tr>
+<td>eventual consistency</td>
+<td>n. [计] 最终一致性</td>
+</tr>
+<tr>
+<td>coordination</td>
+<td>n. [计] 协调; 进程协调</td>
+</tr>
+<tr>
+<td>replication</td>
+<td>n. 复制，折叠; 回答; 反响;</td>
+</tr>
+<tr>
+<td>scalability</td>
+<td>n. [计] 可扩展性，可伸缩性</td>
+</tr>
+<tr>
+<td>consensus algorithm</td>
+<td>n. [计] 共识算法</td>
+</tr>
+<tr>
+<td>infrastructure</td>
+<td>n. 基础结构, 基础设施</td>
+</tr>
+<tr>
+<td>facade</td>
+<td>n. 建筑物的正面, 外观, 表面</td>
+</tr>
+<tr>
+<td>diagnostic</td>
+<td>n. 诊断, 病的征候, 诊断法</td>
+</tr>
+<tr>
+<td>enrich</td>
+<td>vt. 使富裕，使富有; 给…添加肥料; 使…美味; 装饰</td>
+</tr>
+</tbody>
+</table>
+<h3 id="java-and-server-technology-vocabulary-table">Java and Server
+Technology Vocabulary Table</h3>
+<table>
+<thead>
+<tr>
+<th><strong><strong>Category</strong></strong></th>
+<th><strong><strong>Keyword</strong></strong></th>
+<th><strong><strong>Description</strong></strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><strong>Core Java Technologies</strong></strong></td>
+<td>Concurrency</td>
+<td>Techniques for managing multiple threads or tasks running
+simultaneously.</td>
+</tr>
+<tr>
+<td></td>
+<td>Multithreading</td>
+<td>The ability of a CPU or single core to execute multiple threads
+concurrently.</td>
+</tr>
+<tr>
+<td></td>
+<td>Thread Pool</td>
+<td>A pool of worker threads for efficient resource management in
+concurrent tasks.</td>
+</tr>
+<tr>
+<td></td>
+<td>CompletableFuture</td>
+<td>A framework for asynchronous programming in Java.</td>
+</tr>
+<tr>
+<td></td>
+<td>Reflection</td>
+<td>The ability to inspect and manipulate classes, methods, and fields
+at runtime.</td>
+</tr>
+<tr>
+<td></td>
+<td>Annotation Processor</td>
+<td>Tool for processing custom annotations at compile-time.</td>
+</tr>
+<tr>
+<td></td>
+<td>Stream API</td>
+<td>API for functional-style operations on streams of data in Java.</td>
+</tr>
+<tr>
+<td></td>
+<td>Lazy Evaluation</td>
+<td>Defers computation until its result is required.</td>
+</tr>
+<tr>
+<td></td>
+<td>JVM</td>
+<td>Java Virtual Machine, the runtime environment for executing Java
+bytecode.</td>
+</tr>
+<tr>
+<td></td>
+<td>Garbage Collection</td>
+<td>Automatic memory management to reclaim unused memory.</td>
+</tr>
+<tr>
+<td></td>
+<td>JIT Compiler</td>
+<td>Just-In-Time compiler for optimizing bytecode into native machine
+code.</td>
+</tr>
+<tr>
+<td></td>
+<td>JMH</td>
+<td>Java microbenchmarking Harness for benchmarking Java code
+performance.</td>
+</tr>
+<tr>
+<td><strong><strong>Network Programming</strong></strong></td>
+<td>TCP/IP</td>
+<td>Fundamental internet <em>protocol suite</em> for reliable
+communication.</td>
+</tr>
+<tr>
+<td></td>
+<td>UDP</td>
+<td>Lightweight transport protocol without guarantees for
+reliability.</td>
+</tr>
+<tr>
+<td></td>
+<td>HTTP</td>
+<td><em>Hypertext Transfer Protocol</em> for web communication.</td>
+</tr>
+<tr>
+<td></td>
+<td>WebSocket</td>
+<td>A protocol enabling full-duplex communication channels over a single
+TCP connection.</td>
+</tr>
+<tr>
+<td></td>
+<td>gRPC</td>
+<td>A modern open-source RPC framework based on HTTP/2.</td>
+</tr>
+<tr>
+<td></td>
+<td>Netty</td>
+<td>Asynchronous event-driven network application framework.</td>
+</tr>
+<tr>
+<td></td>
+<td>Vert.x</td>
+<td>Reactive application framework for the JVM.</td>
+</tr>
+<tr>
+<td></td>
+<td>Reactor</td>
+<td>A reactive programming library for Java.</td>
+</tr>
+<tr>
+<td></td>
+<td>Data Serialization</td>
+<td>Process of converting objects into a format for storage or
+transmission.</td>
+</tr>
+<tr>
+<td></td>
+<td>JSON</td>
+<td>A lightweight data-interchange format.</td>
+</tr>
+<tr>
+<td></td>
+<td>XML</td>
+<td>Extensible Markup Language for structured data representation.</td>
+</tr>
+<tr>
+<td></td>
+<td>Protobuf</td>
+<td>Protocol Buffers, a language-neutral, platform-neutral data
+serialization format.</td>
+</tr>
+<tr>
+<td><strong><strong>Web and Server Development</strong></strong></td>
+<td>Spring Boot</td>
+<td>Framework for building standalone Java applications.</td>
+</tr>
+<tr>
+<td></td>
+<td>Quarkus</td>
+<td>A Kubernetes-native Java framework optimized for container
+deployment.</td>
+</tr>
+<tr>
+<td></td>
+<td>Micronaut</td>
+<td>Modern JVM-based framework for building modular applications.</td>
+</tr>
+<tr>
+<td></td>
+<td>REST</td>
+<td>Representational State Transfer, an architectural style for
+APIs.</td>
+</tr>
+<tr>
+<td></td>
+<td>GraphQL</td>
+<td>A query language for APIs and runtime for fulfilling those
+queries.</td>
+</tr>
+<tr>
+<td></td>
+<td>OAuth2</td>
+<td>Authorization framework enabling third-party app access without
+sharing credentials.</td>
+</tr>
+<tr>
+<td></td>
+<td>JWT</td>
+<td>JSON Web Token, a compact way to represent claims securely.</td>
+</tr>
+<tr>
+<td></td>
+<td>CSRF</td>
+<td>Cross-Site Request Forgery, a type of web security
+vulnerability.</td>
+</tr>
+<tr>
+<td></td>
+<td>XSS</td>
+<td>Cross-Site Scripting, a security vulnerability for web
+applications.</td>
+</tr>
+<tr>
+<td><strong><strong>Data Storage and Processing</strong></strong></td>
+<td>MySQL</td>
+<td>A widely-used relational database management system.</td>
+</tr>
+<tr>
+<td></td>
+<td>PostgreSQL</td>
+<td>An advanced open-source relational database with extensibility and
+SQL compliance.</td>
+</tr>
+<tr>
+<td></td>
+<td>JPA</td>
+<td>Java Persistence API, a standard for object-relational mapping.</td>
+</tr>
+<tr>
+<td></td>
+<td>Hibernate</td>
+<td>ORM framework for Java that simplifies database access.</td>
+</tr>
+<tr>
+<td></td>
+<td>MongoDB</td>
+<td>A NoSQL database with a document-based data model.</td>
+</tr>
+<tr>
+<td></td>
+<td>Redis</td>
+<td>An in-memory data structure store used as a database, cache, and
+message broker.</td>
+</tr>
+<tr>
+<td></td>
+<td>Kafka</td>
+<td>A distributed event streaming platform.</td>
+</tr>
+<tr>
+<td></td>
+<td>ORM</td>
+<td>Object-Relational Mapping, a technique for converting data between
+databases and objects.</td>
+</tr>
+<tr>
+<td></td>
+<td>Caching</td>
+<td>Temporary storage of data for faster access.</td>
+</tr>
+<tr>
+<td></td>
+<td>Event Streaming</td>
+<td>Processing continuous flows of data in real-time.</td>
+</tr>
+<tr>
+<td><strong><strong>Microservices Architecture</strong></strong></td>
+<td>Service Communication</td>
+<td>Mechanisms for communication between microservices, such as REST or
+gRPC.</td>
+</tr>
+<tr>
+<td></td>
+<td>Eureka</td>
+<td>Service discovery tool for locating services in microservice
+architectures.</td>
+</tr>
+<tr>
+<td></td>
+<td>Consul</td>
+<td>Service mesh and configuration tool.</td>
+</tr>
+<tr>
+<td></td>
+<td>Circuit Breakers</td>
+<td>Mechanisms to detect failures and prevent cascading service
+failures.</td>
+</tr>
+<tr>
+<td></td>
+<td>Resilience4j</td>
+<td>A library for implementing resilience patterns in Java.</td>
+</tr>
+<tr>
+<td></td>
+<td>Docker</td>
+<td>A containerization platform for packaging applications and
+dependencies.</td>
+</tr>
+<tr>
+<td></td>
+<td>Kubernetes</td>
+<td>An open-source system for managing containerized applications.</td>
+</tr>
+<tr>
+<td><strong><strong>Build and Deployment</strong></strong></td>
+<td>Maven</td>
+<td>Build automation tool used for Java projects.</td>
+</tr>
+<tr>
+<td></td>
+<td>Gradle</td>
+<td>A flexible build automation system.</td>
+</tr>
+<tr>
+<td></td>
+<td>Jenkins</td>
+<td>A CI/CD tool for automating software builds and deployments.</td>
+</tr>
+<tr>
+<td></td>
+<td>GitLab CI</td>
+<td>GitLab's built-in CI/CD platform.</td>
+</tr>
+<tr>
+<td></td>
+<td>Git</td>
+<td>Version control system for tracking changes in source code.</td>
+</tr>
+<tr>
+<td></td>
+<td>Blue-Green Deployment</td>
+<td>Deployment technique for minimizing downtime.</td>
+</tr>
+<tr>
+<td></td>
+<td>Canary Deployment</td>
+<td>Gradual deployment technique to mitigate risks.</td>
+</tr>
+<tr>
+<td><strong><strong>Monitoring and Operations</strong></strong></td>
+<td>Prometheus</td>
+<td>Open-source system for event monitoring and alerting.</td>
+</tr>
+<tr>
+<td></td>
+<td>Grafana</td>
+<td>Visualization tool for monitoring systems.</td>
+</tr>
+<tr>
+<td></td>
+<td>ELK Stack</td>
+<td>Elasticsearch, Logstash, and Kibana stack for log analysis and
+visualization.</td>
+</tr>
+<tr>
+<td></td>
+<td>Micrometer</td>
+<td>Metrics collection library for JVM-based applications.</td>
+</tr>
+<tr>
+<td></td>
+<td>JMX</td>
+<td>Java Management Extensions for managing and monitoring
+applications.</td>
+</tr>
+<tr>
+<td></td>
+<td>Gatling</td>
+<td>Performance testing tool for web applications.</td>
+</tr>
+<tr>
+<td></td>
+<td>JMeter</td>
+<td>Load testing tool for analyzing and measuring application
+performance.</td>
+</tr>
+<tr>
+<td></td>
+<td>Observability</td>
+<td>Techniques to measure, monitor, and understand system
+performance.</td>
+</tr>
+<tr>
+<td><strong><strong>Distributed Systems</strong></strong></td>
+<td>CAP Theorem</td>
+<td>Trade-offs between <em>consistency, availability, and partition
+tolerance in distributed systems.</em></td>
+</tr>
+<tr>
+<td></td>
+<td>Consistency Models</td>
+<td>Models for ensuring consistency in distributed databases, e.g.,
+eventual consistency.</td>
+</tr>
+<tr>
+<td></td>
+<td>Zookeeper</td>
+<td>A distributed coordination service for distributed
+applications.</td>
+</tr>
+<tr>
+<td></td>
+<td>Replication</td>
+<td>Copying data across multiple nodes to ensure high availability.</td>
+</tr>
+<tr>
+<td></td>
+<td>Sharding</td>
+<td>Splitting data into partitions for scalability.</td>
+</tr>
+<tr>
+<td></td>
+<td>Paxos</td>
+<td>A consensus algorithm for distributed systems.</td>
+</tr>
+<tr>
+<td></td>
+<td>Raft</td>
+<td>A consensus algorithm for achieving distributed agreement.</td>
+</tr>
+<tr>
+<td><strong><strong>DevOps</strong></strong></td>
+<td>Terraform</td>
+<td>Infrastructure as Code tool for provisioning resources.</td>
+</tr>
+<tr>
+<td></td>
+<td>Ansible</td>
+<td>Configuration management and application deployment tool.</td>
+</tr>
+<tr>
+<td></td>
+<td>Log4j</td>
+<td>Logging framework for Java.</td>
+</tr>
+<tr>
+<td></td>
+<td>SLF4J</td>
+<td>Simple Logging Facade for Java for logging abstraction.</td>
+</tr>
+<tr>
+<td></td>
+<td>Service Mesh</td>
+<td>Frameworks like Istio and Linkerd for service-to-service
+communication.</td>
+</tr>
+<tr>
+<td></td>
+<td>MDC</td>
+<td>Mapped Diagnostic Context for enriching log messages with context
+information.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="关联">关联</h2>
+<ul>
+<li><a href="/notes/axon框架机制.html">Axon框架机制</a></li>
+<li><a href="/notes/code-review.html">Code Review</a></li>
+</ul>
+</div>
+</article><section class="backlinks"><h2>反向链接</h2><ul><li><a href="/notes/axon框架机制.html">Axon框架机制</a></li><li><a href="/notes/code-review.html">Code Review</a></li></ul></section>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>

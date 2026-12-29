@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OrbStack 本地端口转发怪癖：localhost 走 IPv6 假连接失败 · Hu&#39;s Wiki</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+  
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-title" href="/">Hu&#39;s Wiki</a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/tags.html">标签</a>
+        <a href="/graph.html">图谱</a>
+        <a href="/legacy/index.html">旧笔记</a>
+      </nav>
+      <div class="search" role="search">
+        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <article class="note" data-pagefind-body>
+<h1 data-pagefind-meta="title">OrbStack 本地端口转发怪癖：localhost 走 IPv6 假连接失败</h1>
+<div class="note-meta"><time datetime="2026-12-29T08:14:59.945Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-orbstack">orbstack</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-body"><p>L0：macOS OrbStack 下 <code>curl http://localhost:&lt;port&gt;</code>
+失败（000/56）时，先显式换 <code>127.0.0.1</code>
+再怀疑容器映射——localhost 解析到 IPv6 <code>::1</code>
+而转发未覆盖。</p>
+<h2 id="内容">内容</h2>
+<ul>
+<li>现象：OrbStack 已监听
+<code>*:port~，但 ~curl http://localhost:&lt;port&gt;</code>
+连接失败（curl 退出码 7 / 000/56）。</li>
+<li>根因：<code>localhost</code> 在本机解析优先走 IPv6 ~::1~，OrbStack
+的端口转发对该形态未覆盖。</li>
+<li>处置：显式用 <code>127.0.0.1</code> 即通。</li>
+<li>排障顺序：容器端口不通时先试
+~127.0.0.1~，再查容器映射与监听面。</li>
+</ul>
+<h2 id="关联">关联</h2>
+<ul>
+<li>Darwin 环境工作台（macOS 本地环境宿主）</li>
+<li>来源：2026-11-02 hindsight 容器试点实证，从 memory 升格</li>
+</ul>
+</div>
+</article>
+  </main>
+  <footer class="site-footer">
+    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+  </footer>
+  
+</body>
+</html>
