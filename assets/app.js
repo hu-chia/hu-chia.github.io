@@ -47,6 +47,7 @@
         // localStorage 不可用时仅当前页面生效
       }
       syncThemeButton();
+      renderMermaid();
     });
   }
   if (window.matchMedia) {
@@ -55,6 +56,7 @@
       if (root.getAttribute('data-theme-pref') !== 'auto') return;
       root.setAttribute('data-theme', e.matches ? 'dark' : 'light');
       syncThemeButton();
+      renderMermaid();
     };
     if (mq.addEventListener) mq.addEventListener('change', onScheme);
     else if (mq.addListener) mq.addListener(onScheme);
@@ -428,4 +430,46 @@
     window.addEventListener('resize', scheduleUpdate);
     scheduleUpdate();
   }
+
+  // ---------- Mermaid：仅含图页面由 render-site 注入 /assets/vendor/mermaid.min.js ----------
+  // 显式 run（不用 startOnLoad）：主题跟随 <html data-theme>，切换时用 data-src 保存的源码重绘；
+  // 解析失败时 suppressErrorRendering 让元素保留原始源码，作为可读回退。
+  function mermaidThemeVariables() {
+    const css = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+    const surface = css('--surface') || css('--bg');
+    const line = css('--line') || '#d0d5dd';
+    const muted = css('--muted') || '#667085';
+    const codeBg = css('--code-bg') || '#f5f5f4';
+    const text = css('--text');
+    return {
+      fontFamily: getComputedStyle(document.body).fontFamily || 'sans-serif',
+      background: css('--bg'),
+      mainBkg: surface, nodeBorder: line, clusterBkg: surface, clusterBorder: line,
+      primaryColor: surface, primaryTextColor: text, primaryBorderColor: line,
+      secondaryColor: codeBg, secondaryTextColor: text, secondaryBorderColor: line,
+      tertiaryColor: codeBg, tertiaryTextColor: text, tertiaryBorderColor: line,
+      lineColor: muted, textColor: text, edgeLabelBackground: css('--bg'),
+      noteBkgColor: codeBg, noteTextColor: text, noteBorderColor: line,
+      actorBkg: surface, actorBorder: line, actorTextColor: text, actorLineColor: muted,
+      signalColor: text, signalTextColor: text,
+      labelBoxBkgColor: codeBg, labelBoxBorderColor: line, labelTextColor: text,
+    };
+  }
+  async function renderMermaid() {
+    const nodes = [...document.querySelectorAll('.note-body pre.mermaid')];
+    if (!nodes.length || typeof window.mermaid === 'undefined') return;
+    window.mermaid.initialize({
+      startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true,
+      theme: 'base', themeVariables: mermaidThemeVariables(),
+    });
+    for (const node of nodes) {
+      // Pandoc 输出的是 <pre class="mermaid"><code>…</code></pre>，mermaid 读 innerHTML 会把 <code>
+      // 当进图源；首次渲染前保存纯文本源码，每次运行都用它重置元素（也用于主题切换重绘）。
+      if (node.dataset.src === undefined) node.dataset.src = node.textContent;
+      node.textContent = node.dataset.src;
+      node.removeAttribute('data-processed');
+    }
+    try { await window.mermaid.run({ nodes }); } catch { /* 单图失败保留源码 */ }
+  }
+  window.addEventListener('load', renderMermaid);
 })();

@@ -482,6 +482,11 @@ body.page-graph .page { max-width: 1280px; }
 }
 .note-body pre code { font-size: 1em; background: none; padding: 0; border-radius: 0; }
 .note-body pre a { text-decoration: none; }
+/* Mermaid：未渲染（含解析失败）时沿用代码块样式作为回退；渲染出 SVG 后去掉底色/边框，居中显示 */
+.note-body pre.mermaid:has(svg) {
+  background: none; border: 0; padding: 0; overflow: visible; text-align: center;
+}
+.note-body pre.mermaid svg { display: inline-block; max-width: 100%; height: auto; }
 /* 语法高亮（Pandoc skylighting 类名），暗色兼容 */
 .note-body .kw, .note-body .im, .note-body .cf, .note-body .pp { color: var(--syn-kw); }
 .note-body .st, .note-body .ch, .note-body .sc { color: var(--syn-str); }
