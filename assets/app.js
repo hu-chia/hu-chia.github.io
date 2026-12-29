@@ -1,4 +1,4 @@
-// 只读站点交互：本地预览自动刷新 + Pagefind 搜索。
+// 只读站点交互：本地预览自动刷新 + 搜索（公共站 Pagefind；本地全量预览用轻量索引）。
 (function () {
   const isLocalPreview = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
   if (isLocalPreview && location.protocol.startsWith('http')) {
@@ -27,16 +27,71 @@
   const input = document.getElementById('search-input');
   const resultsBox = document.getElementById('search-results');
   if (!input || !resultsBox) return;
+
   let pagefindPromise = null;
-  async function getPagefind() {
+  let localIndexPromise = null;
+
+  async function searchWithPagefind(query) {
     if (!pagefindPromise) {
       pagefindPromise = import('/pagefind/pagefind.js').then(async (pf) => {
         if (typeof pf.init === 'function') await pf.init();
         return pf;
       });
     }
-    return pagefindPromise;
+    const pf = await pagefindPromise;
+    const search = await pf.search(query);
+    const top = (search.results || []).slice(0, 8);
+    const data = await Promise.all(top.map((r) => r.data().catch(() => null)));
+    return data.filter(Boolean).map((d) => ({
+      title: (d.meta && d.meta.title) || d.url,
+      url: d.url,
+      excerpt: d.excerpt || '',
+      html: true,
+    }));
   }
+
+  async function searchWithLocalIndex(query) {
+    if (!localIndexPromise) {
+      localIndexPromise = fetch('/search-index.json', { cache: 'no-store' })
+        .then((r) => {
+          if (!r.ok) throw new Error('search-index missing');
+          return r.json();
+        })
+        .then((j) => (j.entries || []).map((e) => ({
+          ...e,
+          titleLower: String(e.title || '').toLowerCase(),
+          textLower: String(e.text || '').toLowerCase(),
+        })));
+    }
+    const entries = await localIndexPromise;
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (terms.length === 0) return [];
+    const matched = [];
+    for (const e of entries) {
+      const hay = e.titleLower + '\n' + e.textLower;
+      if (!terms.every((t) => hay.includes(t))) continue;
+      const titleHit = terms.every((t) => e.titleLower.includes(t));
+      matched.push({ e, titleHit });
+    }
+    matched.sort((a, b) => {
+      if (a.titleHit !== b.titleHit) return a.titleHit ? -1 : 1;
+      return (b.e.date || '').localeCompare(a.e.date || '');
+    });
+    return matched.slice(0, 8).map(({ e }) => {
+      const term = terms[0];
+      const idx = e.textLower.indexOf(term);
+      let excerpt = e.text || '';
+      if (idx >= 0) {
+        const start = Math.max(0, idx - 50);
+        const end = Math.min(excerpt.length, idx + 130);
+        excerpt = (start > 0 ? '…' : '') + excerpt.slice(start, end) + (end < excerpt.length ? '…' : '');
+      } else {
+        excerpt = excerpt.slice(0, 160);
+      }
+      return { title: e.title, url: e.url, excerpt, html: false };
+    });
+  }
+
   let seq = 0;
   let timer = null;
   function setOpen(open) {
@@ -46,6 +101,38 @@
     resultsBox.replaceChildren();
     setOpen(false);
   }
+  function showMessage(msg) {
+    resultsBox.replaceChildren();
+    const div = document.createElement('div');
+    div.className = 'search-empty';
+    div.textContent = msg;
+    resultsBox.appendChild(div);
+    setOpen(true);
+  }
+  function renderResults(items) {
+    resultsBox.replaceChildren();
+    if (items.length === 0) {
+      showMessage('没有结果');
+      return;
+    }
+    for (const d of items) {
+      const a = document.createElement('a');
+      a.className = 'search-result';
+      a.href = d.url;
+      const title = document.createElement('span');
+      title.className = 'sr-title';
+      title.textContent = d.title;
+      const excerpt = document.createElement('span');
+      excerpt.className = 'sr-excerpt';
+      if (d.html) excerpt.innerHTML = d.excerpt;
+      else excerpt.textContent = d.excerpt;
+      a.appendChild(title);
+      a.appendChild(excerpt);
+      resultsBox.appendChild(a);
+    }
+    setOpen(true);
+  }
+
   async function runSearch(q) {
     const mySeq = ++seq;
     const query = q.trim();
@@ -53,50 +140,21 @@
       clearResults();
       return;
     }
-    let pf;
+    let items;
     try {
-      pf = await getPagefind();
+      items = await searchWithPagefind(query);
     } catch {
-      resultsBox.textContent = '搜索索引尚未构建';
-      setOpen(true);
-      return;
-    }
-    let search;
-    try {
-      search = await pf.search(query);
-    } catch {
-      return;
+      try {
+        items = await searchWithLocalIndex(query);
+      } catch {
+        if (mySeq === seq) showMessage('搜索索引尚未构建');
+        return;
+      }
     }
     if (mySeq !== seq) return;
-    const top = (search.results || []).slice(0, 8);
-    const data = await Promise.all(top.map((r) => r.data().catch(() => null)));
-    if (mySeq !== seq) return;
-    resultsBox.replaceChildren();
-    const valid = data.filter(Boolean);
-    if (valid.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'search-empty';
-      empty.textContent = '没有结果';
-      resultsBox.appendChild(empty);
-      setOpen(true);
-      return;
-    }
-    for (const d of valid) {
-      const a = document.createElement('a');
-      a.className = 'search-result';
-      a.href = d.url;
-      const title = document.createElement('span');
-      title.className = 'sr-title';
-      title.textContent = (d.meta && d.meta.title) || d.url;
-      const excerpt = document.createElement('span');
-      excerpt.className = 'sr-excerpt';
-      excerpt.innerHTML = d.excerpt || '';
-      a.appendChild(title);
-      a.appendChild(excerpt);
-      resultsBox.appendChild(a);
-    }
-    setOpen(true);
+    renderResults(items);
   }
+
   input.addEventListener('input', () => {
     clearTimeout(timer);
     timer = setTimeout(() => runSearch(input.value), 160);

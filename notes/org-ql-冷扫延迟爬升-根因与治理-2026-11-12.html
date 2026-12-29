@@ -27,7 +27,7 @@
   <main class="page">
     <article class="note" data-pagefind-body>
 <h1 data-pagefind-meta="title">org-ql 冷扫延迟爬升：根因与治理（2026-11-12）</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:14:59.946Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-meta"><time datetime="2026-12-29T08:29:55.136Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
 <div class="note-body"><p>Su MCP 的 generic org-ql 查询每次都要对全库 793 个文件做逐文件冷扫
 （干净基线实测 16s、触发 10 次 GC），叠加负载后冲到 38–85s 被 server 55s
 看门狗杀掉、重试从头再扫，形成延迟爬升与 err 风暴；治理 = 默认扫描面
