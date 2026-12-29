@@ -1,40 +1,73 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>orbitd ensure 失败：环境指纹不匹配 + worker 被占用 · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="darwin,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#orbitd-ensure-%E5%A4%B1%E8%B4%A5%E7%8E%AF%E5%A2%83%E6%8C%87%E7%BA%B9%E4%B8%8D%E5%8C%B9%E9%85%8D-worker-%E8%A2%AB%E5%8D%A0%E7%94%A8">orbitd ensure 失败：环境指纹不匹配 + worker 被占用</a></li><li class="toc-l2"><a href="#%E6%8A%A5%E9%94%99%E7%8E%B0%E8%B1%A1">报错现象</a></li><li class="toc-l2"><a href="#%E6%A0%B9%E5%9B%A0%E6%9C%BA%E5%88%B6">根因机制</a></li><li class="toc-l2"><a href="#%E5%AE%9E%E6%97%B6%E8%AF%8A%E6%96%AD%E4%B8%8E%E8%AF%81%E6%8D%AE%E6%9C%AC%E6%AC%A1%E6%95%85%E9%9A%9C">实时诊断与证据（本次故障）</a></li><li class="toc-l2"><a href="#%E6%81%A2%E5%A4%8D%E5%8A%9E%E6%B3%95">恢复办法</a></li><li class="toc-l2"><a href="#%E8%AE%BE%E8%AE%A1%E8%A7%82%E5%AF%9F%E6%8C%87%E7%BA%B9%E7%B2%92%E5%BA%A6%E8%BF%87%E7%B2%97">设计观察：指纹粒度过粗</a></li><li class="toc-l2"><a href="#%E5%8F%82%E8%80%83">参考</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">7</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#orbitd-ensure-%E5%A4%B1%E8%B4%A5%E7%8E%AF%E5%A2%83%E6%8C%87%E7%BA%B9%E4%B8%8D%E5%8C%B9%E9%85%8D-worker-%E8%A2%AB%E5%8D%A0%E7%94%A8">orbitd ensure 失败：环境指纹不匹配 + worker 被占用</a></li><li class="toc-l2"><a href="#%E6%8A%A5%E9%94%99%E7%8E%B0%E8%B1%A1">报错现象</a></li><li class="toc-l2"><a href="#%E6%A0%B9%E5%9B%A0%E6%9C%BA%E5%88%B6">根因机制</a></li><li class="toc-l2"><a href="#%E5%AE%9E%E6%97%B6%E8%AF%8A%E6%96%AD%E4%B8%8E%E8%AF%81%E6%8D%AE%E6%9C%AC%E6%AC%A1%E6%95%85%E9%9A%9C">实时诊断与证据（本次故障）</a></li><li class="toc-l2"><a href="#%E6%81%A2%E5%A4%8D%E5%8A%9E%E6%B3%95">恢复办法</a></li><li class="toc-l2"><a href="#%E8%AE%BE%E8%AE%A1%E8%A7%82%E5%AF%9F%E6%8C%87%E7%BA%B9%E7%B2%92%E5%BA%A6%E8%BF%87%E7%B2%97">设计观察：指纹粒度过粗</a></li><li class="toc-l2"><a href="#%E5%8F%82%E8%80%83">参考</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.386Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 3 分钟</span></p>
 <h1 data-pagefind-meta="title">orbitd ensure 失败：环境指纹不匹配 + worker 被占用</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.136Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-darwin">#darwin</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><h2 id="orbitd-ensure-失败环境指纹不匹配-worker-被占用">orbitd ensure
 失败：环境指纹不匹配 + worker 被占用</h2>
 <p>&gt; 面向未来 agent 的调研笔记。记录一次真实故障的完整根因：pi-code
 launcher 启动时 &gt; <code>orbitd ensure</code> 因「项目环境指纹变化 +
 既有 worker 有活跃连接」而硬失败、launcher &gt; 打印提示并 exit 70。与
-~orbitd-multi-session.md~（stdio-LSP 单连接独占 / 多会话复用 &gt;
-边界）互补：那份笔记讲「第二个连接会被拒」，这份讲「环境一变想重建
+<code>orbitd-multi-session.md</code>（stdio-LSP 单连接独占 / 多会话复用
+&gt; 边界）互补：那份笔记讲「第二个连接会被拒」，这份讲「环境一变想重建
 worker 时被 &gt; 占用者卡死」。涉及代码引用本仓库源码行号。</p>
 <h3 id="报错现象">报错现象</h3>
 <p>同时出现两条报错：</p>
@@ -42,60 +75,64 @@ worker 时被 &gt; 占用者卡死」。涉及代码引用本仓库源码行号�
 <li><code>orbitd: worker omnisharp has active connections under a different project environment</code></li>
 </ol>
 <p>—— 来自
-<code>modules/orbit/orbitd.py:430~（~ensure_worker~）。 2. ~pi-code: orbitd could not ensure required task-profile services; run orbitd doctor --cwd "&lt;root&gt;".</code>
-—— 来自 ~modules/pi/launchers.nix:121-122~（launcher 包装层：printf 提示
-+ ~exit 70~）。</p>
+<code>modules/orbit/orbitd.py:430</code>（<code>ensure_worker</code>）。</p>
+<ol>
+<li><code>pi-code: orbitd could not ensure required task-profile services; run orbitd doctor --cwd "&lt;root&gt;".</code></li>
+</ol>
+<p>—— 来自 <code>modules/pi/launchers.nix:121-122</code>（launcher
+包装层：printf 提示 + <code>exit 70</code>）。</p>
 <h3 id="根因机制">根因机制</h3>
-<p>完整链条（~modules/orbit/orbitd.py:418-436~
-~ensure<sub>worker</sub>~）：</p>
+<p>完整链条（<code>modules/orbit/orbitd.py:418-436</code>
+<code>ensure_worker</code>）：</p>
 <ol>
 <li>项目 task-profile 的 capability（如
-<code>csharp-language~，~modules/pi/capabilities.json:50</code></li>
+<code>csharp-language</code>，<code>modules/pi/capabilities.json:50</code></li>
 </ol>
 <p>要求 <code>omnisharp</code> required）触发 launcher 调
 <code>orbitd ensure --cwd &lt;root&gt; --services &lt;csv&gt;</code>
-（~launchers.nix:98-122~）。</p>
+（<code>launchers.nix:98-122</code>）。</p>
 <ol>
-<li>launcher 用 <code>env -0</code> 捕获**全部环境变量**（direnv/devbox
-激活后），经</li>
+<li>launcher 用 <code>env -0</code>
+捕获<strong>全部环境变量</strong>（direnv/devbox 激活后），经</li>
 </ol>
-<p><code>environment_fingerprint~（~orbitd.py:82~，对整个 env 字典 SHA-256）作为本次请求的指纹， 通过 ~--environment-file</code>
-传给 orbitd。</p>
+<p><code>environment_fingerprint</code>（<code>orbitd.py:82</code>，对整个
+env 字典 SHA-256）作为本次请求的指纹， 通过
+<code>--environment-file</code> 传给 orbitd。</p>
 <ol>
 <li><code>ensure_worker</code> 按
 <code>worker_key = (service_id, project_root)</code> 找到既有
 worker</li>
 </ol>
-<p>（<code>orbitd.py:269~）。若 worker ~ready</code> 且指纹一致 →
-直接复用；*指纹不一致* → 判定
-「项目环境变了」，需要停止重建以继承新工具链（~orbitd.py:426~
+<p>（<code>orbitd.py:269</code>）。若 worker <code>ready</code>
+且指纹一致 → 直接复用；<strong>指纹不一致</strong> → 判定
+「项目环境变了」，需要停止重建以继承新工具链（<code>orbitd.py:426</code>
 注释：launcher 总是提供 环境，可故意替换空闲 worker）。</p>
 <ol>
 <li>但重建前检查
-~worker.connections~（~orbitd.py:429-430~）：**有活跃连接则直接抛</li>
+<code>worker.connections</code>（<code>orbitd.py:429-430</code>）：**有活跃连接则直接抛</li>
 </ol>
-<p><code>OrbitError~，禁止替换**。~orbitd ensure</code> 返回非零 →
-launcher 打印提示并 exit 70。 （~launchers.nix:118-122~ 对 required
-服务失败即中止并 exit 70，对 optional 服务 <code>:128</code>
-起才降级继续。）</p>
-<p>即：**指纹变化（触发替换）+ worker
-被占用（阻止替换）两者同时发生**才触发；只变其一不报错 （占用但指纹不变
-→ 复用；指纹变但空闲 → 静默重建）。</p>
+<p><code>OrbitError</code>，禁止替换**。<code>orbitd ensure</code>
+返回非零 → launcher 打印提示并 exit 70。
+（<code>launchers.nix:118-122</code> 对 required 服务失败即中止并 exit
+70，对 optional 服务 <code>:128</code> 起才降级继续。）</p>
+<p>即：<strong>指纹变化（触发替换）+ worker
+被占用（阻止替换）两者同时发生</strong>才触发；只变其一不报错
+（占用但指纹不变 → 复用；指纹变但空闲 → 静默重建）。</p>
 <h3 id="实时诊断与证据本次故障">实时诊断与证据（本次故障）</h3>
 <p><code>orbitd doctor --cwd &lt;root&gt;</code> 与 <code>lsof</code>
 确认：</p>
 <ul>
-<li>omnisharp worker：~status: ready~、*~connections:
-1~*、~environmentFingerprint: sha256:0f39…~</li>
+<li>omnisharp
+worker：<code>status: ready</code>、<strong><code>connections: 1</code></strong>、<code>environmentFingerprint: sha256:0f39...</code></li>
 </ul>
 <p>（上次成功启动时捕获）。</p>
 <ul>
 <li>占用方：<code>lsof -nP -iTCP:&lt;worker_port&gt;</code> 显示某
 <strong>node 进程 = 一个还活着的 pi 会话</strong></li>
 </ul>
-<p>（进程链 <code>tmux → nu → pi~），经 ~orbit-lsp.ts</code>
+<p>（进程链 <code>tmux → nu → pi</code>），经 <code>orbit-lsp.ts</code>
 进程内长连接缓存占着 stdio-LSP 独占连接 （缓存到该 session 结束才关，见
-~orbitd-multi-session.md~）。</p>
+<code>orbitd-multi-session.md</code>）。</p>
 <ul>
 <li>serena-lsp 与 omnisharp 指纹相同，说明是同一启动批次创建。</li>
 </ul>
@@ -104,56 +141,81 @@ launcher 打印提示并 exit 70。 （~launchers.nix:118-122~ 对 required
 <li>结束占用该 worker 的 pi 会话；stdio 连接一断，orbitd 自动销毁
 worker</li>
 </ol>
-<p>（<code>orbitd.py:703-705~：~process-stdio-to-tcp</code> 客户端断开即
-stop），下次启动按新环境重建。</p>
+<p>（<code>orbitd.py:703-705</code>：<code>process-stdio-to-tcp</code>
+客户端断开即 stop），下次启动按新环境重建。</p>
 <ol>
 <li>排查命令：<code>orbitd status</code> /
-<code>orbitd doctor --cwd &lt;root&gt;</code> 看 ~connections~；</li>
+<code>orbitd doctor --cwd &lt;root&gt;</code> 看
+<code>connections</code>；</li>
 </ol>
 <p><code>lsof -nP -iTCP:&lt;port&gt;</code> 找占用方 pid →
 <code>ps -p &lt;pid&gt;</code> 确认是哪个 pi 会话。</p>
 <h3 id="设计观察指纹粒度过粗">设计观察：指纹粒度过粗</h3>
 <p><code>launchers.nix:98</code> 用 <code>env -0</code>
-捕获**全部环境变量**参与指纹。任何环境差异 （PATH / 工具链路径 / devbox
-/ direnv 布局变化 / 甚至 shell 动态变量、从不同 pane 启动）
-都会使指纹不同，从而**每次启动几乎都走「替换
-worker」路径**；空闲时静默重建（有成本），
+捕获<strong>全部环境变量</strong>参与指纹。任何环境差异 （PATH /
+工具链路径 / devbox / direnv 布局变化 / 甚至 shell 动态变量、从不同 pane
+启动） 都会使指纹不同，从而<strong>每次启动几乎都走「替换
+worker」路径</strong>；空闲时静默重建（有成本），
 一旦被独占连接占用就变成硬错误 exit
 70。可能的改进方向（未实施，需确认后再做）：</p>
 <ul>
-<li>指纹只取与工具链相关的白名单变量（<code>PATH~、~JAVA_HOME~、~DOTNET_ROOT~、~VIRTUAL_ENV</code>
+<li>指纹只取与工具链相关的白名单变量（<code>PATH</code>、<code>JAVA_HOME</code>、<code>DOTNET_ROOT</code>、<code>VIRTUAL_ENV</code>
 等），</li>
 </ul>
 <p>降低误触发。</p>
 <ul>
 <li>或 stdio 独占 worker 被占用时，报错附带可操作信息（占用方
-PID、端口、~lsof~ 提示）。</li>
+PID、端口、<code>lsof</code> 提示）。</li>
 </ul>
 <h3 id="参考">参考</h3>
 <ul>
 <li><code>modules/orbit/orbitd.py:82</code>
-<code>environment_fingerprint~；</code>:418-436~
+<code>environment_fingerprint</code>；<code>:418-436</code>
 <code>ensure_worker</code></li>
 </ul>
-<p>（<code>:426</code> 指纹判定、~:429-430~ 有连接禁止替换）；~:269~
-<code>worker_key~；</code>:703-705~ stdio 断开即销毁 worker</p>
+<p>（<code>:426</code> 指纹判定、<code>:429-430</code>
+有连接禁止替换）；<code>:269</code>
+<code>worker_key</code>；<code>:703-705</code> stdio 断开即销毁
+worker</p>
 <ul>
 <li><code>modules/pi/launchers.nix:98</code> <code>env -0</code>
-捕获全部环境；~:118-122~ required 失败</li>
+捕获全部环境；<code>:118-122</code> required 失败</li>
 </ul>
-<p>即 exit 70、~:128~ optional 降级继续</p>
+<p>即 exit 70、<code>:128</code> optional 降级继续</p>
 <ul>
 <li><code>modules/pi/capabilities.json:50</code>
 <code>csharp-language</code> 要求 <code>omnisharp</code></li>
-<li>关联笔记：~orbitd-multi-session.md~（stdio-LSP
+<li>关联笔记：<code>orbitd-multi-session.md</code>（stdio-LSP
 单连接独占、orbit-lsp.ts 进程内长连接缓存）</li>
 </ul>
 </div>
 </article>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

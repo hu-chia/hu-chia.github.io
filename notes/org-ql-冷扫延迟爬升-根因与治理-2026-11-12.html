@@ -1,33 +1,66 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>org-ql 冷扫延迟爬升：根因与治理（2026-11-12） · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="darwin,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#%E7%8E%B0%E8%B1%A12026-11-12-eval-traffic.log">现象（2026-11-12 eval-traffic.log）</a></li><li class="toc-l1"><a href="#%E6%A0%B9%E5%9B%A0%E9%93%BE%E5%85%A8%E9%83%A8%E5%AE%9E%E6%B5%8B">根因链（全部实测）</a></li><li class="toc-l1"><a href="#%E6%B2%BB%E7%90%86modulesemacssudarwin-%E4%BB%93-commit-5d726662026-11-12">治理（modules/emacs/su，darwin 仓 commit 5d72666，2026-11-12）</a></li><li class="toc-l1"><a href="#%E8%BF%90%E7%BB%B4%E5%9D%91%E5%90%8C%E6%97%A5%E5%AE%9E%E8%AF%81">运维坑（同日实证）</a></li><li class="toc-l1"><a href="#%E5%85%B3%E8%81%94">关联</a></li><li class="toc-l1"><a href="#%E6%9D%A5%E6%BA%90">来源</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">6</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#%E7%8E%B0%E8%B1%A12026-11-12-eval-traffic.log">现象（2026-11-12 eval-traffic.log）</a></li><li class="toc-l1"><a href="#%E6%A0%B9%E5%9B%A0%E9%93%BE%E5%85%A8%E9%83%A8%E5%AE%9E%E6%B5%8B">根因链（全部实测）</a></li><li class="toc-l1"><a href="#%E6%B2%BB%E7%90%86modulesemacssudarwin-%E4%BB%93-commit-5d726662026-11-12">治理（modules/emacs/su，darwin 仓 commit 5d72666，2026-11-12）</a></li><li class="toc-l1"><a href="#%E8%BF%90%E7%BB%B4%E5%9D%91%E5%90%8C%E6%97%A5%E5%AE%9E%E8%AF%81">运维坑（同日实证）</a></li><li class="toc-l1"><a href="#%E5%85%B3%E8%81%94">关联</a></li><li class="toc-l1"><a href="#%E6%9D%A5%E6%BA%90">来源</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.386Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 2 分钟</span></p>
 <h1 data-pagefind-meta="title">org-ql 冷扫延迟爬升：根因与治理（2026-11-12）</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.136Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-darwin">#darwin</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><p>Su MCP 的 generic org-ql 查询每次都要对全库 793 个文件做逐文件冷扫
 （干净基线实测 16s、触发 10 次 GC），叠加负载后冲到 38–85s 被 server 55s
 看门狗杀掉、重试从头再扫，形成延迟爬升与 err 风暴；治理 = 默认扫描面
@@ -59,10 +92,11 @@ ms。</li>
 id="治理modulesemacssudarwin-仓-commit-5d726662026-11-12">治理（modules/emacs/su，darwin
 仓 commit 5d72666，2026-11-12）</h3>
 <ul>
-<li>generic 默认扫描面剔除 ~dailies/ refs/ archive/~（找节点级内容走
-<code
-class="verbatim">su-mcp-roam-search=，db 查询毫秒级）；QUERY 带 =scope:all</code>
-显式全库， 作用域 token 编译前滤除。</li>
+<li>generic 默认扫描面剔除
+<code>dailies/ refs/ archive/</code>（找节点级内容走 <code
+class="verbatim">su-mcp-roam-search</code>，db 查询毫秒级）；QUERY 带
+<code class="verbatim">scope:all</code> 显式全库， 作用域 token
+编译前滤除。</li>
 <li>新鲜扫描 40s 预算（低于 55s 看门狗）：超限返回部分结果（partial/
 skipped 字段），已扫文件照常落 memo，同查询下一轮自动补扫。</li>
 <li><code class="verbatim">su-mcp-org-collect</code> 从整库批扫改为经
@@ -80,11 +114,12 @@ org-collect 首扫 288 文件命中 20、重跑
 <h3 id="运维坑同日实证">运维坑（同日实证）</h3>
 <ul>
 <li><code class="verbatim">emacsclient -s</code> 传 socket
-*目录*路径而不是 socket 名时连不上，会兜底 exec 拉起一个新 daemon（多
-daemon 风险：抢 org-roam.db、污染 recentf）。 Su daemon 的 socket 名固定
-<code
-class="verbatim">emacs=（EMACS_SOCKET_NAME），连 daemon 用  =emacsclient -s emacs=；排查 daemon 状态一律先 =emacs-pid</code>
-确认身份。</li>
+<strong>目录</strong>路径而不是 socket 名时连不上，会兜底 exec
+拉起一个新 daemon（多 daemon 风险：抢 org-roam.db、污染 recentf）。 Su
+daemon 的 socket 名固定 <code
+class="verbatim">emacs</code>（EMACS<sub>SOCKETNAME</sub>），连 daemon
+用 <code class="verbatim">emacsclient -s emacs</code>；排查 daemon
+状态一律先 <code class="verbatim">emacs-pid</code> 确认身份。</li>
 <li>daemon 身份判别用 <code class="verbatim">(emacs-pid)</code> + <code
 class="verbatim">before-init-time</code> 算 uptime，别凭 buffer
 数猜。</li>
@@ -109,10 +144,32 @@ class="verbatim">before-init-time</code> 算 uptime，别凭 buffer
 </ul>
 </div>
 </article>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

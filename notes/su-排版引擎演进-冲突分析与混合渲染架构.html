@@ -1,43 +1,77 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Su 排版引擎演进：冲突分析与混合渲染架构 · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="darwin,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#su-%E6%8E%92%E7%89%88%E5%BC%95%E6%93%8E%E6%BC%94%E8%BF%9B%E5%86%B2%E7%AA%81%E5%88%86%E6%9E%90%E4%B8%8E%E6%B7%B7%E5%90%88%E6%B8%B2%E6%9F%93%E6%9E%B6%E6%9E%84">Su 排版引擎演进：冲突分析与混合渲染架构</a></li><li class="toc-l2"><a href="#%E5%86%B2%E7%AA%81%E7%9A%84%E6%9C%AC%E8%B4%A8">1. 冲突的本质</a></li><li class="toc-l2"><a href="#%E5%8F%82%E8%80%83%E7%B3%BB%E7%BB%9F%E7%9A%84%E5%8E%9F%E7%90%86%E6%98%A0%E5%B0%84">2. 参考系统的原理映射</a></li><li class="toc-l2"><a href="#%E6%94%B9%E8%BF%9B%E8%B7%AF%E7%BA%BF%E6%8C%89-fork-%E6%88%90%E6%9C%AC%E6%8E%92%E5%BA%8F">3. 改进路线（按 fork 成本排序）</a></li><li class="toc-l2"><a href="#%E6%B7%B7%E5%90%88%E6%9E%B6%E6%9E%84%E5%AE%9A%E5%BC%8F%E6%8F%90%E6%A1%88">4. 混合架构定式（提案）</a></li><li class="toc-l2"><a href="#%E5%86%B3%E7%AD%96%E5%BB%BA%E8%AE%AE">5. 决策建议</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">6</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#su-%E6%8E%92%E7%89%88%E5%BC%95%E6%93%8E%E6%BC%94%E8%BF%9B%E5%86%B2%E7%AA%81%E5%88%86%E6%9E%90%E4%B8%8E%E6%B7%B7%E5%90%88%E6%B8%B2%E6%9F%93%E6%9E%B6%E6%9E%84">Su 排版引擎演进：冲突分析与混合渲染架构</a></li><li class="toc-l2"><a href="#%E5%86%B2%E7%AA%81%E7%9A%84%E6%9C%AC%E8%B4%A8">1. 冲突的本质</a></li><li class="toc-l2"><a href="#%E5%8F%82%E8%80%83%E7%B3%BB%E7%BB%9F%E7%9A%84%E5%8E%9F%E7%90%86%E6%98%A0%E5%B0%84">2. 参考系统的原理映射</a></li><li class="toc-l2"><a href="#%E6%94%B9%E8%BF%9B%E8%B7%AF%E7%BA%BF%E6%8C%89-fork-%E6%88%90%E6%9C%AC%E6%8E%92%E5%BA%8F">3. 改进路线（按 fork 成本排序）</a></li><li class="toc-l2"><a href="#%E6%B7%B7%E5%90%88%E6%9E%B6%E6%9E%84%E5%AE%9A%E5%BC%8F%E6%8F%90%E6%A1%88">4. 混合架构定式（提案）</a></li><li class="toc-l2"><a href="#%E5%86%B3%E7%AD%96%E5%BB%BA%E8%AE%AE">5. 决策建议</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.387Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 4 分钟</span></p>
 <h1 data-pagefind-meta="title">Su 排版引擎演进：冲突分析与混合渲染架构</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.137Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-darwin">#darwin</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><h2 id="su-排版引擎演进冲突分析与混合渲染架构">Su
 排版引擎演进：冲突分析与混合渲染架构</h2>
 <p>状态：设计提案（未立项）。回答「Emacs 排版引擎与 Su 目标的真实冲突，
 参考 Typst/LaTeX/VSCode/CodeMirror/Ghostty 的原理如何改进，接受按表现
 需求混合排版逻辑」。</p>
 <h3 id="冲突的本质">1. 冲突的本质</h3>
-<p>Emacs 的 xdisp 是**列网格模型**：buffer 文本 → glyph matrix（行列单元
-网格）→ term 端光栅化。它对三个假设优化：等宽单元、单一线程同步
+<p>Emacs 的 xdisp 是<strong>列网格模型</strong>：buffer 文本 → glyph
+matrix（行列单元 网格）→ term
+端光栅化。它对三个假设优化：等宽单元、单一线程同步
 redisplay、装饰（overlay/text-property）不参与排版计算。</p>
-<p>Su 的真实需求拆开是**三个排版域**：</p>
+<p>Su 的真实需求拆开是<strong>三个排版域</strong>：</p>
 <table>
 <thead>
 <tr>
@@ -50,13 +84,13 @@ redisplay、装饰（overlay/text-property）不参与排版计算。</p>
 <tr>
 <td>A 代码/表格/终端</td>
 <td>等宽对齐、快速滚动</td>
-<td>**最优**（grid-align patch 后）</td>
+<td><strong>最优</strong>（grid-align patch 后）</td>
 </tr>
 <tr>
 <td>B 笔记正文</td>
 <td>变宽流式排版、像素折行、内联公式参与断行、块级
 WYSIWYG、行内图片按内容高度</td>
-<td><strong><strong>语义错配</strong></strong></td>
+<td><strong>语义错配</strong></td>
 </tr>
 <tr>
 <td>C 成品文档</td>
@@ -65,30 +99,34 @@ WYSIWYG、行内图片按内容高度</td>
 </tr>
 </tbody>
 </table>
-<p>真实冲突**只存在于域 B**，且具体化为四点：</p>
+<p>真实冲突<strong>只存在于域 B</strong>，且具体化为四点：</p>
 <ol>
-<li>*像素折行缺失*：visual-line 折行按列，variable-pitch
+<li><strong>像素折行缺失</strong>：visual-line 折行按列，variable-pitch
 下像素不齐；</li>
 </ol>
 <p>Typst/LaTeX 的行组装按约束求解除法（Knuth-Plass 动态规划）， Emacs
 是贪心 + 列计数；</p>
 <ol>
-<li>*装饰不参与排版*：org 内联公式/图片是 overlay 贴片，位置是</li>
+<li><strong>装饰不参与排版</strong>：org 内联公式/图片是 overlay
+贴片，位置是</li>
 </ol>
 <p>事后贴在网格上的，不参与 line breaking 与行高协商（所以公式
 高度变化时排版不重排）；</p>
 <ol>
-<li>*块级渲染面缺失*：Logseq 的 WYSIWYG 是块级 DOM（每块独立</li>
+<li><strong>块级渲染面缺失</strong>：Logseq 的 WYSIWYG 是块级
+DOM（每块独立</li>
 </ol>
 <p>渲染、编辑态切换 markup）；org-appear/org-modern/svg-tag 是
 字符级模拟，粒度对了但渲染能力受限于网格；</p>
 <ol>
-<li>*中文深水区*：中西文自动间距（Typst 的 cjk-latin-space 在排版</li>
+<li><strong>中文深水区</strong>：中西文自动间距（Typst 的
+cjk-latin-space 在排版</li>
 </ol>
 <p>引擎层）、标点悬挂、避头尾的像素级规则——Emacs 只有 「宽字符=2
 列」的认知。</p>
-<p>另有一条与需求无冲突但常被混淆的：*单线程同步 redisplay*。它影响
-的是大 buffer 流畅度（GPU 化收益域），不是排版能力，见 §3 路线 4。</p>
+<p>另有一条与需求无冲突但常被混淆的：<strong>单线程同步
+redisplay</strong>。它影响 的是大 buffer 流畅度（GPU
+化收益域），不是排版能力，见 §3 路线 4。</p>
 <h3 id="参考系统的原理映射">2. 参考系统的原理映射</h3>
 <table>
 <thead>
@@ -102,7 +140,7 @@ WYSIWYG、行内图片按内容高度</td>
 <tr>
 <td>Typst</td>
 <td>内容→样式规则→布局约束求解→增量编译（内容 hash 缓存）</td>
-<td>**输出引擎**：编译型排版不该搬进编辑器，org→typst
+<td><strong>输出引擎</strong>：编译型排版不该搬进编辑器，org→typst
 管道即可获得全部质量；增量编译快到"保存即成品"</td>
 </tr>
 <tr>
@@ -114,27 +152,29 @@ WYSIWYG、行内图片按内容高度</td>
 <tr>
 <td>VSCode/Monaco</td>
 <td>编辑器内核不排版——排版外包浏览器引擎；视口虚拟化；装饰是独立覆盖层</td>
-<td>**外包原则**：域 B 的"真排版"外包，编辑器只管编辑语义</td>
+<td><strong>外包原则</strong>：域 B
+的"真排版"外包，编辑器只管编辑语义</td>
 </tr>
 <tr>
 <td>CodeMirror 6</td>
 <td>不可变状态事务 + 类型化 Decoration（mark/widget/replace）+ DOM
 diff</td>
 <td>widget（replace 装饰=任意渲染体替换文本区间）正是 Emacs
-缺的**交互式渲染面**；Emacs overlay 比 CM6 decoration
+缺的<strong>交互式渲染面</strong>；Emacs overlay 比 CM6 decoration
 更动态，应保留</td>
 </tr>
 <tr>
 <td>Ghostty</td>
 <td>VT 解析→严格 cell 网格→GPU 批渲染+字形 atlas</td>
-<td>**网格路线在代码/终端域是终局**（与 Su 域 A 一致）；GPU
+<td><strong>网格路线在代码/终端域是终局</strong>（与 Su 域 A 一致）；GPU
 化属于性能域非排版域</td>
 </tr>
 <tr>
 <td>Logseq</td>
-<td>块级 DOM + 编辑态/渲染态切换（光标入=markup，出=渲染）</td>
-<td>域 B 的交互模型定式：**块级渲染面 + 进出切换**，org-appear
-的块级放大版</td>
+<td>块级 DOM + 编辑态/渲染态切换（光标入<code
+class="verbatim">markup，出</code>渲染）</td>
+<td>域 B 的交互模型定式：<strong>块级渲染面 +
+进出切换</strong>，org-appear 的块级放大版</td>
 </tr>
 </tbody>
 </table>
@@ -144,10 +184,10 @@ diff</td>
 <p>域 A 的根本方案，已验证（非配对字号精确 2:1）。</p>
 <h4 id="路线-1typst-输出管道-零引擎改动">路线 1：Typst 输出管道 ——
 零引擎改动</h4>
-<p>org-export 后端 ~ox-typst~（或社区 otpp 类）+ typst watch。域 C 全部
-质量（断行/版式/公式/中文规则）由 Typst 引擎承担，Emacs 零改动。
-**先行验证需求真实性**：如果管道输出已满足 90% 的"美观"诉求， 路线 2/3
-的优先级自然下降。</p>
+<p>org-export 后端 <code>ox-typst</code>（或社区 otpp 类）+ typst
+watch。域 C 全部 质量（断行/版式/公式/中文规则）由 Typst 引擎承担，Emacs
+零改动。 <strong>先行验证需求真实性</strong>：如果管道输出已满足 90%
+的"美观"诉求， 路线 2/3 的优先级自然下降。</p>
 <h4 id="路线-2像素折行切片-中等-forkxdisp-一处核心改动">路线
 2：像素折行切片 —— 中等 fork（xdisp 一处核心改动）</h4>
 <ul>
@@ -196,26 +236,50 @@ TUI：域A 原生；域B 降级装饰；域C 外部查看
 GPU 光栅）。</p>
 <h3 id="决策建议">5. 决策建议</h3>
 <ol>
-<li>*立即做*：路线 1（Typst 管道，纯 elisp，零 fork）——它同时是</li>
+<li><strong>立即做</strong>：路线 1（Typst 管道，纯 elisp，零
+fork）——它同时是</li>
 </ol>
 <p>路线 2/3 的需求探针；</p>
 <ol>
-<li>*P7 时裁决*：路线 2/3 按「Typst 管道用后仍不满足的清单」决定，</li>
+<li><strong>P7 时裁决</strong>：路线 2/3 按「Typst
+管道用后仍不满足的清单」决定，</li>
 </ol>
 <p>判据同 spec §4.5（列出、归类、才动 C 层）；PoC 优先（公式
 渲染面单块）；</p>
 <ol>
-<li>*不做*：路线 4 除非性能数据说话。</li>
+<li><strong>不做</strong>：路线 4 除非性能数据说话。</li>
 </ol>
 <p>风险声明：路线 2/3 是与 grid-align 不同量级的 fork（核心 xdisp
 改动）， 维护成本 = 每 Emacs 大版本 rebase 数百-数千行； Typst
 管道先行能把 这个决策推迟到有真实需求证据之后。</p>
 </div>
 </article>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

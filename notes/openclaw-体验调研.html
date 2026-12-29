@@ -1,33 +1,66 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>OpenClaw 体验调研 · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="tech,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#openclaw-%E4%BD%93%E9%AA%8C%E8%B0%83%E7%A0%94">OpenClaw 体验调研</a></li><li class="toc-l2"><a href="#%E5%AE%9A%E4%BD%8D">定位</a></li><li class="toc-l2"><a href="#%E6%9E%B6%E6%9E%84gateway-%E4%B8%BA%E6%A0%B8%E5%BF%83">架构（Gateway 为核心）</a></li><li class="toc-l2"><a href="#agent-runtime-%E4%BD%93%E7%B3%BB%E4%B8%8E-pi-%E7%9A%84%E5%85%B3%E7%B3%BB%E9%87%8D%E7%82%B9">Agent runtime 体系（与 pi 的关系，重点）</a></li><li class="toc-l2"><a href="#%E4%B8%8A%E6%89%8B%E4%BD%93%E9%AA%8C%E6%96%87%E6%A1%A3%E5%8F%A3%E5%BE%84">上手体验（文档口径）</a></li><li class="toc-l2"><a href="#%E4%B8%8E%E6%89%8B%E6%9C%BA-%E7%94%B5%E8%84%91-pi-%E4%BC%9A%E8%AF%9D%E9%9C%80%E6%B1%82%E7%9A%84%E5%8C%B9%E9%85%8D%E7%BB%93%E8%AE%BA">与「手机 ↔︎ 电脑 pi 会话」需求的匹配结论</a></li><li class="toc-l2"><a href="#%E6%9C%AC%E6%9C%BA%E9%80%82%E9%85%8D%E6%B3%A8%E6%84%8F">本机适配注意</a></li><li class="toc-l2"><a href="#%E5%87%BA%E5%A4%84">出处</a></li><li class="toc-l2"><a href="#%E5%85%B3%E8%81%94">关联</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">9</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#openclaw-%E4%BD%93%E9%AA%8C%E8%B0%83%E7%A0%94">OpenClaw 体验调研</a></li><li class="toc-l2"><a href="#%E5%AE%9A%E4%BD%8D">定位</a></li><li class="toc-l2"><a href="#%E6%9E%B6%E6%9E%84gateway-%E4%B8%BA%E6%A0%B8%E5%BF%83">架构（Gateway 为核心）</a></li><li class="toc-l2"><a href="#agent-runtime-%E4%BD%93%E7%B3%BB%E4%B8%8E-pi-%E7%9A%84%E5%85%B3%E7%B3%BB%E9%87%8D%E7%82%B9">Agent runtime 体系（与 pi 的关系，重点）</a></li><li class="toc-l2"><a href="#%E4%B8%8A%E6%89%8B%E4%BD%93%E9%AA%8C%E6%96%87%E6%A1%A3%E5%8F%A3%E5%BE%84">上手体验（文档口径）</a></li><li class="toc-l2"><a href="#%E4%B8%8E%E6%89%8B%E6%9C%BA-%E7%94%B5%E8%84%91-pi-%E4%BC%9A%E8%AF%9D%E9%9C%80%E6%B1%82%E7%9A%84%E5%8C%B9%E9%85%8D%E7%BB%93%E8%AE%BA">与「手机 ↔︎ 电脑 pi 会话」需求的匹配结论</a></li><li class="toc-l2"><a href="#%E6%9C%AC%E6%9C%BA%E9%80%82%E9%85%8D%E6%B3%A8%E6%84%8F">本机适配注意</a></li><li class="toc-l2"><a href="#%E5%87%BA%E5%A4%84">出处</a></li><li class="toc-l2"><a href="#%E5%85%B3%E8%81%94">关联</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.385Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 4 分钟</span></p>
 <h1 data-pagefind-meta="title">OpenClaw 体验调研</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.135Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-tech">#tech</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><h2 id="openclaw-体验调研">OpenClaw 体验调研</h2>
 <p>调研日期：2026-10-23。目标：评估「在手机上与电脑里的 pi
 会话交互」的方案。立项与任务见 OpenClaw 工作台。</p>
@@ -40,14 +73,14 @@ token；状态/记忆/凭据全在自己硬件上。</li>
 Mario Zechner 的 pi。pi 官方 README（sdk/rpc 一节）也反向引用 OpenClaw
 作为 real-world integration。</li>
 <li>遥测极轻：默认每天一次版本检查，匿名统计
-opt-in，`update.checkOnStart: false` 可全关。</li>
+opt-in，<code>update.checkOnStart: false</code> 可全关。</li>
 </ul>
 <h3 id="架构gateway-为核心">架构（Gateway 为核心）</h3>
 <ul>
 <li><a
 href="https://docs.openclaw.ai/gateway">Gateway</a>：本地控制面（会话、工具、事件、渠道连接），常驻
-Mac/Linux/Windows；`openclaw gateway install` 装 launchd/systemd
-服务。</li>
+Mac/Linux/Windows；<code>openclaw gateway install</code> 装
+launchd/systemd 服务。</li>
 <li>客户端：Web <a
 href="https://docs.openclaw.ai/web/control-ui">Control
 UI</a>（dashboard）、CLI、TUI、macOS 菜单栏 app、<a
@@ -70,27 +103,33 @@ app 断线时有持久 outbox（≤50 条，48h 过期）。</li>
 <h3 id="agent-runtime-体系与-pi-的关系重点">Agent runtime 体系（与 pi
 的关系，重点）</h3>
 <ul>
-<li>内置 embedded runtime 是 `openclaw`；**`pi` 现在只是 deprecated
-alias**（兼容 v2026.5.22 及更早配置）。OpenClaw 从 pi 起家后已内部化，仅
-`@earendil-works/pi-tui` 仍作为 TUI 渲染依赖保留。</li>
-<li>其他 harness：`codex` app-server（`openai/*`
-模型订阅）、`copilot`、`muse` 插件 harness；`claude-cli` CLI
-backend（复用 Claude Code 登录跑 `anthropic/*`）；Claude Code/Gemini
-CLI/OpenCode/Cursor/Droid 等外部 harness 走 ACP/acpx。</li>
-<li>**Pi 会话发现（本次需求的核心）**：bundled ACPX 插件默认发现 pi 的
-JSONL 会话存储——覆盖项目级与全局 settings.json 的 session 目录，及
-`PI<sub>CODINGAGENTDIR</sub>` / `PI<sub>CODINGAGENTSESSIONDIR</sub>`
-覆盖。本机即 `~/.pi/agent/sessions/`（按项目分目录，已确认存在）。
+<li>内置 embedded runtime 是
+<code>openclaw</code>；<strong><code>pi</code> 现在只是 deprecated
+alias</strong>（兼容 v2026.5.22 及更早配置）。OpenClaw 从 pi
+起家后已内部化，仅 <code>@earendil-works/pi-tui</code> 仍作为 TUI
+渲染依赖保留。</li>
+<li>其他 harness：<code>codex</code> app-server（<code>openai/*</code>
+模型订阅）、<code>copilot</code>、<code>muse</code> 插件
+harness；<code>claude-cli</code> CLI backend（复用 Claude Code 登录跑
+<code>anthropic/*</code>）；Claude Code/Gemini CLI/OpenCode/Cursor/Droid
+等外部 harness 走 ACP/acpx。</li>
+<li><strong>Pi 会话发现（本次需求的核心）</strong>：bundled ACPX
+插件默认发现 pi 的 JSONL 会话存储——覆盖项目级与全局 settings.json 的
+session 目录，及 <code>PI_CODING_AGENT_DIR</code> /
+<code>PI_CODING_AGENT_SESSION_DIR</code> 覆盖。本机即 <code
+class="verbatim">~/.pi/agent/sessions/</code>（按项目分目录，已确认存在）。
 <ul>
-<li>只读目录：节点 advertise `acpx.pi.sessions.list.v1` /
-`acpx.pi.sessions.read.v1`，Control UI 的 sessions
+<li>只读目录：节点 advertise <code>acpx.pi.sessions.list.v1</code> /
+<code>acpx.pi.sessions.read.v1</code>，Control UI 的 sessions
 侧边栏按主机→项目分组显示。</li>
-<li>终端恢复：pi CLI 可用时 advertise `acpx.pi.terminal.resume.v1`，row
-menu 一键在**拥有该会话的终端**里 `pi –session &lt;id&gt;`
-恢复（allowlisted duplex PTY relay，非任意命令执行）。</li>
-<li>导入：`openclaw sessions import pi &lt;id&gt;` 把转录复制进 OpenClaw
-会话库（drafts，可再同步增量；但那是 OpenClaw runtime 续聊，不接管原 pi
-会话）。</li>
+<li>终端恢复：pi CLI 可用时 advertise
+<code>acpx.pi.terminal.resume.v1</code>，row menu
+一键在<strong>拥有该会话的终端</strong>里
+<code>pi --session &lt;id&gt;</code> 恢复（allowlisted duplex PTY
+relay，非任意命令执行）。</li>
+<li>导入：<code>openclaw sessions import pi &lt;id&gt;</code>
+把转录复制进 OpenClaw 会话库（drafts，可再同步增量；但那是 OpenClaw
+runtime 续聊，不接管原 pi 会话）。</li>
 </ul></li>
 <li>Android app 的 sessions sidebar 原生支持 session catalogs 轮询（2
 分钟刷新）；iOS 端对 Pi catalog 的可见性待实测。</li>
@@ -99,18 +138,20 @@ menu 一键在**拥有该会话的终端**里 `pi –session &lt;id&gt;`
 <ul>
 <li>安装：`curl -fsSL <a
 href="https://openclaw.ai/install.sh">https://openclaw.ai/install.sh</a>
-| bash`（自动 provision Node 24.16+ / 26.1+，推荐 26）；或 `npm install
--g openclaw@latest –allow-scripts=openclaw`。</li>
-<li>5 分钟路径：`npx openclaw@latest` → onboarding 向导（可复用现有
-Claude Code/Codex CLI 登录或 API key）→ `openclaw dashboard`。</li>
+| bash`（自动 provision Node 24.16+ / 26.1+，推荐 26）；或
+<code>npm install -g openclaw@latest --allow-scripts=openclaw</code>。</li>
+<li>5 分钟路径：<code>npx openclaw@latest</code> → onboarding
+向导（可复用现有 Claude Code/Codex CLI 登录或 API key）→
+<code>openclaw dashboard</code>。</li>
 <li>手机：装 app → 配对 Gateway（LAN 或 tailnet 发现，setup code 配对）→
 Chat/语音/审批/文件附件/相机/屏幕快照。</li>
 <li>安全默认（<a
 href="https://docs.openclaw.ai/gateway/security">security</a>）：Gateway
-绑 loopback；未知 DM 发送者收到 pairing code（`openclaw pairing approve
-&lt;channel&gt; &lt;code&gt;`）；群组 allowlist + mention
-gate；`openclaw doctor` 一键查漂移；沙箱可选；远程暴露有 exposure
-runbook（Tailscale Funnel 需 password mode）。</li>
+绑 loopback；未知 DM 发送者收到 pairing
+code（<code>openclaw pairing approve &lt;channel&gt; &lt;code&gt;</code>）；群组
+allowlist + mention gate；<code>openclaw doctor</code>
+一键查漂移；沙箱可选；远程暴露有 exposure runbook（Tailscale Funnel 需
+password mode）。</li>
 <li>横向能力：cron/automations、memory 体系、skills、ClawHub
 插件市场、multi-user、cloud workers、session share。</li>
 </ul>
@@ -118,7 +159,7 @@ runbook（Tailscale Funnel 需 password mode）。</li>
 会话」需求的匹配结论</h3>
 <ol>
 <li>只读浏览 + 终端恢复：手机/浏览器 Control UI 看 Pi catalog，点 row 在
-Mac 终端恢复 `pi –session`——原生支持，默认开启。</li>
+Mac 终端恢复 <code>pi --session</code>——原生支持，默认开启。</li>
 <li>手机上直接续聊 pi 会话：OpenClaw 不把 pi CLI 当 runtime 接管；要么
 import 转录后用 openclaw runtime 续聊（fork 语义），要么把 OpenClaw
 自身助理当日常入口、pi 编码会话留在终端。</li>
@@ -130,8 +171,8 @@ import 转录后用 openclaw runtime 续聊（fork 语义），要么把 OpenCla
 <li>devbox node v24.11.1 不满足 24.16+/26.1+ 要求；用 installer 自带
 Node provision，勿混用 devbox Node。</li>
 <li>iOS app 要求 iOS/iPadOS 26.2+，先确认手机系统版本。</li>
-<li>Gateway 常驻方案：macOS 菜单栏 app 或 `openclaw gateway
-install`（launchd）。</li>
+<li>Gateway 常驻方案：macOS 菜单栏 app 或
+<code>openclaw gateway install</code>（launchd）。</li>
 </ul>
 <h3 id="出处">出处</h3>
 <ul>
@@ -148,7 +189,7 @@ href="https://docs.openclaw.ai/gateway/cli-backends">https://docs.openclaw.ai/ga
 href="https://docs.openclaw.ai/start/getting-started">https://docs.openclaw.ai/start/getting-started</a></li>
 <li>iOS / Android / Nodes / Security / Channels
 各页（docs.openclaw.ai，2026-10-23 抓取，存
-/tmp/openclaw-research/）</li>
+<em>tmp/openclaw-research</em>）</li>
 </ul>
 <h3 id="关联">关联</h3>
 <ul>
@@ -179,10 +220,32 @@ migration<sub>runs</sub> pending
 行（背后通常无真实插件数据），重启即净。</p>
 </div>
 </article>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

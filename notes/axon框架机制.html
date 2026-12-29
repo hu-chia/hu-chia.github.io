@@ -1,33 +1,66 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Axon框架机制 · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="tech,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#%E9%80%BB%E8%BE%91%E7%9A%84%E8%A7%A6%E5%8F%91%E4%B8%8E%E6%89%A7%E8%A1%8C">逻辑的触发与执行</a></li><li class="toc-l2"><a href="#%E5%91%BD%E4%BB%A4">命令</a></li><li class="toc-l2"><a href="#%E4%BA%8B%E4%BB%B6">事件</a></li><li class="toc-l2"><a href="#%E6%9F%A5%E8%AF%A2">查询</a></li><li class="toc-l1"><a href="#%E5%AD%98%E5%82%A8%E5%92%8C%E5%8A%A0%E8%BD%BD">存储和加载</a></li><li class="toc-l2"><a href="#%E5%91%BD%E4%BB%A4%E6%A8%A1%E5%9E%8B">命令模型</a></li><li class="toc-l2"><a href="#%E6%9F%A5%E8%AF%A2%E6%A8%A1%E5%9E%8B">查询模型</a></li><li class="toc-l1"><a href="#%E5%85%B3%E8%81%94">关联</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">8</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#%E9%80%BB%E8%BE%91%E7%9A%84%E8%A7%A6%E5%8F%91%E4%B8%8E%E6%89%A7%E8%A1%8C">逻辑的触发与执行</a></li><li class="toc-l2"><a href="#%E5%91%BD%E4%BB%A4">命令</a></li><li class="toc-l2"><a href="#%E4%BA%8B%E4%BB%B6">事件</a></li><li class="toc-l2"><a href="#%E6%9F%A5%E8%AF%A2">查询</a></li><li class="toc-l1"><a href="#%E5%AD%98%E5%82%A8%E5%92%8C%E5%8A%A0%E8%BD%BD">存储和加载</a></li><li class="toc-l2"><a href="#%E5%91%BD%E4%BB%A4%E6%A8%A1%E5%9E%8B">命令模型</a></li><li class="toc-l2"><a href="#%E6%9F%A5%E8%AF%A2%E6%A8%A1%E5%9E%8B">查询模型</a></li><li class="toc-l1"><a href="#%E5%85%B3%E8%81%94">关联</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.384Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 3 分钟</span></p>
 <h1 data-pagefind-meta="title">Axon框架机制</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.134Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-tech">#tech</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><h2 id="逻辑的触发与执行">逻辑的触发与执行</h2>
 <h3 id="命令">命令</h3>
 <p>命令对象被包装进 <code class="verbatim">CommandMessage</code>
@@ -48,7 +81,7 @@ class="verbatim">SimpleCommandBus</code></h4>
 </ol>
 <h4 id="asynchronouscommandbus"><code
 class="verbatim">AsynchronousCommandBus</code></h4>
-<p>使用一个 `Executor` 在不同的线程执行命令。
+<p>使用一个 <code>Executor</code> 在不同的线程执行命令。
 可以通过配置调整该命令总线的行为。</p>
 <h4 id="disruptorcommandbus"><code
 class="verbatim">DisruptorCommandBus</code></h4>
@@ -147,11 +180,36 @@ Preparation</a></li>
 Logging</a></li>
 </ul>
 </div>
-</article><section class="backlinks"><h2>反向链接</h2><ul><li><a href="/notes/缺氧-中的工人任务分配系统.html">《缺氧》中的工人任务分配系统</a></li><li><a href="/notes/effective-java-logging.html">Effective Java Logging</a></li><li><a href="/notes/interview-preparation.html">Interview Preparation</a></li></ul></section>
+</article><section class="backlinks" aria-labelledby="backlinks-title">
+<h2 id="backlinks-title" class="label">反向链接<span class="count">3</span></h2>
+<ul class="backlink-list"><li><a href="/notes/缺氧-中的工人任务分配系统.html">《缺氧》中的工人任务分配系统</a><span class="meta">2026-12-29 · AREA</span></li><li><a href="/notes/effective-java-logging.html">Effective Java Logging</a><span class="meta">2026-12-29 · AREA</span></li><li><a href="/notes/interview-preparation.html">Interview Preparation</a><span class="meta">2026-12-29 · AREA</span></li></ul>
+</section>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

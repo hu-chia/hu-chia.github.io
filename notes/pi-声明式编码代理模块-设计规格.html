@@ -1,79 +1,114 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Pi 声明式编码代理模块：设计规格 · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="darwin,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#pi-%E5%A3%B0%E6%98%8E%E5%BC%8F%E7%BC%96%E7%A0%81%E4%BB%A3%E7%90%86%E6%A8%A1%E5%9D%97%E8%AE%BE%E8%AE%A1%E8%A7%84%E6%A0%BC">Pi 声明式编码代理模块：设计规格</a></li><li class="toc-l2"><a href="#%E6%96%87%E6%A1%A3%E7%8A%B6%E6%80%81%E4%B8%8E%E8%8C%83%E5%9B%B4">1. 文档状态与范围</a></li><li class="toc-l2"><a href="#%E8%AE%BE%E8%AE%A1%E5%8A%A8%E6%9C%BA%E4%B8%8E-pi-%E7%9A%84%E5%B7%A5%E4%BD%9C%E5%93%B2%E5%AD%A6">2. 设计动机与 Pi 的工作哲学</a></li><li class="toc-l2"><a href="#%E5%B7%B2%E9%AA%8C%E8%AF%81%E7%9A%84-pi-%E5%9F%BA%E5%BB%BA%E4%B8%8E%E8%83%BD%E5%8A%9B%E8%BE%B9%E7%95%8C">3. 已验证的 Pi 基建与能力边界</a></li><li class="toc-l2"><a href="#%E6%A8%A1%E5%9D%97%E6%9E%B6%E6%9E%84%E4%B8%8E%E4%BA%8B%E5%AE%9E%E6%9D%A5%E6%BA%90">4. 模块架构与事实来源</a></li><li class="toc-l2"><a href="#%E8%BF%90%E8%A1%8C%E6%97%B6%E4%B8%8E%E5%AE%98%E6%96%B9%E5%8C%85%E9%80%89%E6%8B%A9">5. 运行时与官方包选择</a></li><li class="toc-l2"><a href="#providerheadroom-%E4%B8%8E%E6%97%A0%E5%9B%9E%E9%80%80%E7%AD%96%E7%95%A5">6. Provider、Headroom 与无回退策略</a></li><li class="toc-l2"><a href="#%E4%BA%A4%E4%BA%92%E8%AE%BE%E8%AE%A1%E4%BB%8E%E5%90%AF%E5%8A%A8%E5%88%B0%E6%81%A2%E5%A4%8D">7. 交互设计：从启动到恢复</a></li><li class="toc-l2"><a href="#capability-packs-%E7%9A%84%E8%B4%A3%E4%BB%BB%E4%B8%8E%E4%BA%A4%E4%BA%92%E8%BE%B9%E7%95%8C">8. Capability Packs 的责任与交互边界</a></li><li class="toc-l2"><a href="#%E5%AE%89%E5%85%A8%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%A4%84%E7%90%86">9. 安全与数据处理</a></li><li class="toc-l2"><a href="#%E5%BD%93%E5%89%8D%E9%9D%9E%E7%9B%AE%E6%A0%87%E4%B8%8E%E5%90%8E%E7%BB%AD%E6%BC%94%E8%BF%9B%E9%97%A8%E6%A7%9B">10. 当前非目标与后续演进门槛</a></li><li class="toc-l2"><a href="#%E9%AA%8C%E6%94%B6%E4%B8%8E%E7%BB%B4%E6%8A%A4%E6%A3%80%E6%9F%A5">11. 验收与维护检查</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">12</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#pi-%E5%A3%B0%E6%98%8E%E5%BC%8F%E7%BC%96%E7%A0%81%E4%BB%A3%E7%90%86%E6%A8%A1%E5%9D%97%E8%AE%BE%E8%AE%A1%E8%A7%84%E6%A0%BC">Pi 声明式编码代理模块：设计规格</a></li><li class="toc-l2"><a href="#%E6%96%87%E6%A1%A3%E7%8A%B6%E6%80%81%E4%B8%8E%E8%8C%83%E5%9B%B4">1. 文档状态与范围</a></li><li class="toc-l2"><a href="#%E8%AE%BE%E8%AE%A1%E5%8A%A8%E6%9C%BA%E4%B8%8E-pi-%E7%9A%84%E5%B7%A5%E4%BD%9C%E5%93%B2%E5%AD%A6">2. 设计动机与 Pi 的工作哲学</a></li><li class="toc-l2"><a href="#%E5%B7%B2%E9%AA%8C%E8%AF%81%E7%9A%84-pi-%E5%9F%BA%E5%BB%BA%E4%B8%8E%E8%83%BD%E5%8A%9B%E8%BE%B9%E7%95%8C">3. 已验证的 Pi 基建与能力边界</a></li><li class="toc-l2"><a href="#%E6%A8%A1%E5%9D%97%E6%9E%B6%E6%9E%84%E4%B8%8E%E4%BA%8B%E5%AE%9E%E6%9D%A5%E6%BA%90">4. 模块架构与事实来源</a></li><li class="toc-l2"><a href="#%E8%BF%90%E8%A1%8C%E6%97%B6%E4%B8%8E%E5%AE%98%E6%96%B9%E5%8C%85%E9%80%89%E6%8B%A9">5. 运行时与官方包选择</a></li><li class="toc-l2"><a href="#providerheadroom-%E4%B8%8E%E6%97%A0%E5%9B%9E%E9%80%80%E7%AD%96%E7%95%A5">6. Provider、Headroom 与无回退策略</a></li><li class="toc-l2"><a href="#%E4%BA%A4%E4%BA%92%E8%AE%BE%E8%AE%A1%E4%BB%8E%E5%90%AF%E5%8A%A8%E5%88%B0%E6%81%A2%E5%A4%8D">7. 交互设计：从启动到恢复</a></li><li class="toc-l2"><a href="#capability-packs-%E7%9A%84%E8%B4%A3%E4%BB%BB%E4%B8%8E%E4%BA%A4%E4%BA%92%E8%BE%B9%E7%95%8C">8. Capability Packs 的责任与交互边界</a></li><li class="toc-l2"><a href="#%E5%AE%89%E5%85%A8%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%A4%84%E7%90%86">9. 安全与数据处理</a></li><li class="toc-l2"><a href="#%E5%BD%93%E5%89%8D%E9%9D%9E%E7%9B%AE%E6%A0%87%E4%B8%8E%E5%90%8E%E7%BB%AD%E6%BC%94%E8%BF%9B%E9%97%A8%E6%A7%9B">10. 当前非目标与后续演进门槛</a></li><li class="toc-l2"><a href="#%E9%AA%8C%E6%94%B6%E4%B8%8E%E7%BB%B4%E6%8A%A4%E6%A3%80%E6%9F%A5">11. 验收与维护检查</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.386Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 10 分钟</span></p>
 <h1 data-pagefind-meta="title">Pi 声明式编码代理模块：设计规格</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.136Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-darwin">#darwin</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><h2 id="pi-声明式编码代理模块设计规格">Pi
 声明式编码代理模块：设计规格</h2>
 <h3 id="文档状态与范围">1. 文档状态与范围</h3>
 <p>本文是 <code>/Users/hujia/.config/darwin</code> 中 Pi
 第一版集成的中文设计规格，也是 <code>modules/pi/</code> 的维护说明。Pi
-的全部持久配置均由本仓库管理；~~/.pi/~ 下的 文件是 Home Manager
-的部署目标，而不是应手工维护的事实来源。</p>
+的全部持久配置均由本仓库管理；<code>~/.pi/</code> 下的 文件是 Home
+Manager 的部署目标，而不是应手工维护的事实来源。</p>
 <p>第一版已经交付以下能力：Pi 运行时、provider 级 Headroom
 传输、共享指令和 技能发现、显式路由、子代理能力包和恢复检查点。它与既有
 OpenCode 模块并存， 不替换、不改写 OpenCode 的配置和运行行为。</p>
 <p>本文区分三类内容：</p>
 <ul>
-<li>**已实现**：当前模块已经部署或可由 Home Manager 部署的行为；</li>
-<li>**Pi 原生能力**：有 Pi 官方文档或本机锁定的上游实现依据的能力；</li>
-<li>**预留边界**：未来可通过扩展接入，但当前不应被描述为 Pi
+<li><strong>已实现</strong>：当前模块已经部署或可由 Home Manager
+部署的行为；</li>
+<li><strong>Pi 原生能力</strong>：有 Pi
+官方文档或本机锁定的上游实现依据的能力；</li>
+<li><strong>预留边界</strong>：未来可通过扩展接入，但当前不应被描述为 Pi
 原生能力的功能。</li>
 </ul>
 <h3 id="设计动机与-pi-的工作哲学">2. 设计动机与 Pi 的工作哲学</h3>
 <p>Pi 的价值不在于复制一个“大而全”的代理平台，而在于将编码代理拆成一组
 可观察、可组合、可替换的本地部件：会话、模型、资源加载器、工具和扩展。
-它的交互核心是一个持续的本地会话；~AGENTS.md~、~SKILL.md~、提示模板和
+它的交互核心是一个持续的本地会话；<code>AGENTS.md</code>、<code>SKILL.md</code>、提示模板和
 TypeScript 扩展在需要时被加载到这个会话中，而不是由不可见的全局编排器
 隐式决定行为。</p>
 <p>本设计据此采用五个原则：</p>
 <ol>
-<li>*显式优于隐式*：用户应当始终知道当前使用的
+<li><strong>显式优于隐式</strong>：用户应当始终知道当前使用的
 profile、provider、模型、</li>
 </ol>
 <p>thinking 等级和传输端点；失败不会悄悄换模型或换供应商。</p>
 <ol>
-<li>*本地状态优于黑盒状态*：Pi 的 JSONL
+<li><strong>本地状态优于黑盒状态</strong>：Pi 的 JSONL
 会话树负责继续、分叉和克隆；恢复</li>
 </ol>
 <p>检查点仅保存可读的任务摘要，不替代会话，也不复制完整对话。</p>
 <ol>
-<li>*资源按需加载而非一次性塞入上下文*：共享 <code>AGENTS.md</code> 与
-<code>SKILL.md</code></li>
+<li><strong>资源按需加载而非一次性塞入上下文</strong>：共享
+<code>AGENTS.md</code> 与 <code>SKILL.md</code></li>
 </ol>
 <p>仍是源码；Pi 的资源加载器负责发现它们，技能正文由 Pi 按需读取。</p>
 <ol>
-<li>*能力通过组合形成*：本仓库将一个 capability pack 实现为小型 Pi
-扩展或</li>
+<li><strong>能力通过组合形成</strong>：本仓库将一个 capability pack
+实现为小型 Pi 扩展或</li>
 </ol>
 <p>命名启动器。每个能力都应有清楚的输入、输出、权限和失败方式。</p>
 <ol>
-<li>*传输与策略分离*：Headroom 只解决到 provider
+<li><strong>传输与策略分离</strong>：Headroom 只解决到 provider
 的传输与上下文预算；模型</li>
 </ol>
 <p>选择、重试和恢复策略在 Pi 层明确表达，不能借由代理层隐藏
@@ -99,12 +134,13 @@ checkpoint，而不是默认启动一套无法解释的多代理系统。</p>
 </tr>
 <tr>
 <td>模型与 provider</td>
-<td>`models.json`、自定义端点、headers、provider/model 选择</td>
+<td><code>models.json</code>、自定义端点、headers、provider/model
+选择</td>
 <td>仅声明一个 CLIProxyAPI provider；不配置通用 fallback 链。</td>
 </tr>
 <tr>
 <td>资源</td>
-<td>默认资源加载器发现 `AGENTS.md`、skills、extensions</td>
+<td>默认资源加载器发现 <code>AGENTS.md</code>、skills、extensions</td>
 <td>共享资源链接/发现，不复制为另一套 Pi 专属规则。</td>
 </tr>
 <tr>
@@ -119,7 +155,7 @@ checkpoint，而不是默认启动一套无法解释的多代理系统。</p>
 </tr>
 <tr>
 <td>子代理编排</td>
-<td>Pi 内建 `subagent` 工作流</td>
+<td>Pi 内建 <code>subagent</code> 工作流</td>
 <td>使用 Pi 原生单任务、并行和链式分派；不部署仓库自定义调度扩展。</td>
 </tr>
 <tr>
@@ -132,9 +168,10 @@ checkpoint，而不是默认启动一套无法解释的多代理系统。</p>
 <td>MCP 与 LSP</td>
 <td>pi 0.87+ 内置 MCP
 客户端（mcp.json、exposure/toolExposure、codemode/tool<sub>search</sub>、OAuth）；标准
-LSP 走 `orbit-lsp.ts`</td>
-<td>MCP：共享基线 `~/.pi/agent/mcp.json` + `orbit-mcp.ts` 从 orbitd
-描述符注册 serena/CRG；pi-mcp-adapter 已退役。</td>
+LSP 走 <code>orbit-lsp.ts</code></td>
+<td>MCP：共享基线 <code class="verbatim">~/.pi/agent/mcp.json</code> +
+<code>orbit-mcp.ts</code> 从 orbitd 描述符注册
+serena/CRG；pi-mcp-adapter 已退役。</td>
 </tr>
 </tbody>
 </table>
@@ -164,8 +201,9 @@ href="https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/s
 └─ recovery.ts
 </code></pre>
 <p><code>home.nix</code> 通过薄入口 <code>pi.nix</code>
-导入模块，并直接导入共享 ~modules/headroom.nix~。 Pi 不改写 OpenCode 的
-provider 路由、核心、MCP 或 LSP 配置，也不直接编辑生成文件。</p>
+导入模块，并直接导入共享 <code>modules/headroom.nix</code>。 Pi 不改写
+OpenCode 的 provider 路由、核心、MCP 或 LSP
+配置，也不直接编辑生成文件。</p>
 <table>
 <thead>
 <tr>
@@ -176,23 +214,24 @@ provider 路由、核心、MCP 或 LSP 配置，也不直接编辑生成文件�
 </thead>
 <tbody>
 <tr>
-<td>`modules/pi/*.nix`</td>
-<td>`~/.pi/agent/settings.json`、`models.json`、启动器</td>
+<td><code>modules/pi/*.nix</code></td>
+<td><code
+class="verbatim">~/.pi/agent/settings.json</code>、<code>models.json</code>、启动器</td>
 <td>可复现的全局运行策略。</td>
 </tr>
 <tr>
-<td>`modules/agents/AGENTS.md`</td>
-<td>`~/.pi/agent/AGENTS.md` 的链接</td>
+<td><code>modules/agents/AGENTS.md</code></td>
+<td><code class="verbatim">~/.pi/agent/AGENTS.md</code> 的链接</td>
 <td>两个 agent 客户端共享的全局工作约束。</td>
 </tr>
 <tr>
-<td>`modules/pi/skills.nix`</td>
-<td>启动器的显式 `–skill` 路径</td>
+<td><code>modules/pi/skills.nix</code></td>
+<td>启动器的显式 <code>--skill</code> 路径</td>
 <td>只允许声明的单个 registry skill，绝不注入整个共享目录。</td>
 </tr>
 <tr>
-<td>`modules/pi/extensions/*.ts`</td>
-<td>`~/.pi/agent/extensions/`</td>
+<td><code>modules/pi/extensions/*.ts</code></td>
+<td><code class="verbatim">~/.pi/agent/extensions/</code></td>
 <td>全局、本地 capability packs 的可审计实现。</td>
 </tr>
 <tr>
@@ -204,9 +243,9 @@ provider 路由、核心、MCP 或 LSP 配置，也不直接编辑生成文件�
 </table>
 <h3 id="运行时与官方包选择">5. 运行时与官方包选择</h3>
 <p>交互式运行时以 flake 锁定的 Pi 上游 GitHub 源为基础构建。它包含
-CLI、会话、资源加载、extensions、SDK 与 RPC 入口；~pi-src~ input
-当前锁定的提交提供 alternate-screen 固定底部布局。
-<code>pi-ai~、~pi-agent-core</code> 与 <code>pi-tui</code> 是
+CLI、会话、资源加载、extensions、SDK 与 RPC 入口；<code>pi-src</code>
+input 当前锁定的提交提供 alternate-screen 固定底部布局。
+<code>pi-ai</code>、<code>pi-agent-core</code> 与 <code>pi-tui</code> 是
 coding-agent 的底层/传递依赖，因而 不被单独安装或配置；实验性的
 <code>pi-server</code> 不在第一版范围内。</p>
 <table>
@@ -218,23 +257,23 @@ coding-agent 的底层/传递依赖，因而 不被单独安装或配置；实�
 </thead>
 <tbody>
 <tr>
-<td>`@earendil-works/pi-coding-agent`</td>
+<td><code>@earendil-works/pi-coding-agent</code></td>
 <td>唯一直接使用的 CLI 与扩展运行入口。</td>
 </tr>
 <tr>
-<td>`@earendil-works/pi-ai`</td>
+<td><code>@earendil-works/pi-ai</code></td>
 <td>provider/model 抽象的底层能力，随 coding-agent 传递提供。</td>
 </tr>
 <tr>
-<td>`@earendil-works/pi-agent-core`</td>
+<td><code>@earendil-works/pi-agent-core</code></td>
 <td>工具调用与 agent runtime 的底层能力，随 coding-agent 传递提供。</td>
 </tr>
 <tr>
-<td>`@earendil-works/pi-tui`</td>
+<td><code>@earendil-works/pi-tui</code></td>
 <td>终端 UI 基建，第一版不直接定制。</td>
 </tr>
 <tr>
-<td>`@earendil-works/pi-server`</td>
+<td><code>@earendil-works/pi-server</code></td>
 <td>实验性组件，明确排除。</td>
 </tr>
 </tbody>
@@ -262,8 +301,8 @@ href="https://raw.githubusercontent.com/badlogic/pi-mono/main/packages/coding-ag
 </code></pre>
 <p>Pi 与 OpenCode 共享由 CLIProxyAPI provider metadata 派生的
 <code>org.hujia.headroom.cliproxyapi</code> launchd agent 和端口
-~8787~。Pi 的 Nix 断言要求启用的 CLIProxyAPI Headroom metadata
-恰好一项；零项或多项都会使求值失败。</p>
+<code>8787</code>。Pi 的 Nix 断言要求启用的 CLIProxyAPI Headroom
+metadata 恰好一项；零项或多项都会使求值失败。</p>
 <p>Headroom 的职责是 provider 级传输：它是 Pi 到上游的稳定本地端点，也是
 上下文预算可观测性的承载位置。它不决定任务角色、不自动选取备用
 provider， 也不保存 API key。Authorization header 由 Pi
@@ -282,37 +321,38 @@ provider， 也不保存 API key。Authorization header 由 Pi
 </thead>
 <tbody>
 <tr>
-<td>`pi-code`</td>
-<td>`gpt-6-sol`</td>
+<td><code>pi-code</code></td>
+<td><code>gpt-6-sol</code></td>
 <td>medium</td>
 <td>常规实现、局部修复和推进任务。</td>
 </tr>
 <tr>
-<td>`pi-plan`</td>
-<td>`gpt-6-astra`</td>
+<td><code>pi-plan</code></td>
+<td><code>gpt-6-astra</code></td>
 <td>high</td>
 <td>方案、拆解和复杂推理。</td>
 </tr>
 <tr>
-<td>`pi-review`</td>
-<td>`gpt-6-astra`</td>
+<td><code>pi-review</code></td>
+<td><code>gpt-6-astra</code></td>
 <td>high</td>
 <td>风险、代码和设计审查。</td>
 </tr>
 <tr>
-<td>`pi-scout`</td>
-<td>`gpt-6-luna`</td>
+<td><code>pi-scout</code></td>
+<td><code>gpt-6-luna</code></td>
 <td>low</td>
 <td>有界仓库探索与信息检索。</td>
 </tr>
 </tbody>
 </table>
 <p>profile 是一个明确的起点，而不是权限或路由锁。用户若在 Pi
-内切换模型或 thinking，~/route-status~ 会显示实际选择。失败时，Pi
-不会尝试另一个模型； 用户根据状态提示选择重试、调整模型或检查
+内切换模型或 thinking，<code>/route-status</code>
+会显示实际选择。失败时，Pi 不会尝试另一个模型；
+用户根据状态提示选择重试、调整模型或检查
 transport。这保留了失败因果关系， 避免隐式 fallback
 让成本、能力和结果来源不可解释。</p>
-<p>**项目路由的新鲜度守卫**：全局路由矩阵（providers.nix）变更后，散落各项目
+<p><strong>项目路由的新鲜度守卫</strong>：全局路由矩阵（providers.nix）变更后，散落各项目
 的 <code>.pi/settings.json</code>
 可能仍钉着旧档位。两级机制保证启动正确与配置自愈， 且不引入隐式模型
 fallback：</p>
@@ -321,8 +361,8 @@ fallback：</p>
 前校验</li>
 </ol>
 <p><code>routes.&lt;tier&gt;.model</code> 与 <code>defaultModel</code>
-是否仍在部署清单 <code>models.json</code> 中；~/pi-init~
-生成的项目路由还会比对全局矩阵指纹（~config-fingerprint~），
+是否仍在部署清单 <code>models.json</code> 中；<code>/pi-init</code>
+生成的项目路由还会比对全局矩阵指纹（<code>config-fingerprint</code>），
 预设过时则整面回落 profile 档。守卫只决定“是否回落 profile 档”，不悄悄
 换模型。</p>
 <ol>
@@ -330,22 +370,24 @@ fallback：</p>
 扩展）：失效模型引用按条目删除；预设</li>
 </ol>
 <p>指纹落后时重置
-<code>routes~/~defaultModel~/~defaultThinkingLevel</code> 并刷新指纹。
+<code>routes</code><em><code>defaultModel</code></em><code>defaultThinkingLevel</code>
+并刷新指纹。
 手工配置（无指纹）只做失效对账，永不因全局矩阵变更被重置。清理动作 通过
 session 启动通知向用户公开，保留结果来源可解释性。</p>
 <h4 id="凭据交互">6.3 凭据交互</h4>
 <p>Pi 0.83.0 的 <code>apiKey</code>
 字段中，裸字符串会被视为字面量；因此生成的 <code>models.json</code> 写入
-~$CLIPROXYAPI<sub>APIKEY</sub>~，以显式插值该环境变量而不写入密钥值。启动器先加载本地
-secret 环境； 仅在当前目录不存在 ~.pi/settings.json~、并且将使用内置
-CLIProxyAPI profile 时，
+<code>$CLIPROXYAPI_API_KEY</code>，以显式插值该环境变量而不写入密钥值。启动器先加载本地
+secret 环境； 仅在当前目录不存在
+<code>.pi/settings.json</code>、并且将使用内置 CLIProxyAPI profile 时，
 才检查该变量。存在项目设置时，provider/model/thinking 完全由 Pi
 原生项目配置 决定，启动器不会以 CLIProxyAPI 凭据门禁阻断其他本地
 provider。</p>
 <ol>
-<li>若可读，加载 ~$HOME/.config/secrets/environment.env~；</li>
-<li>无项目设置时检查
-<code>CLIPROXYAPI_API_KEY~，缺失则以退出码 ~64</code> 终止；</li>
+<li>若可读，加载
+<code>$HOME/.config/secrets/environment.env</code>；</li>
+<li>无项目设置时检查 <code>CLIPROXYAPI_API_KEY</code>，缺失则以退出码
+<code>64</code> 终止；</li>
 <li>项目设置存在时不传任何部分 route
 flag，也不预解析或验证项目配置；</li>
 <li>通过包装器启动固定的 Nix store Pi 二进制，并保留 Pi
@@ -354,24 +396,26 @@ flag，也不预解析或验证项目配置；</li>
 <h3 id="交互设计从启动到恢复">7. 交互设计：从启动到恢复</h3>
 <h4 id="正常编码路径">7.1 正常编码路径</h4>
 <ol>
-<li>用户按任务性质启动 <code>pi-code~、~pi-plan~、~pi-review</code> 或
-~pi-scout~。</li>
+<li>用户按任务性质启动
+<code>pi-code</code>、<code>pi-plan</code>、<code>pi-review</code> 或
+<code>pi-scout</code>。</li>
 <li>无项目设置时启动器执行 CLIProxyAPI 凭据门禁并传入固定
 profile；存在</li>
 </ol>
 <p><code>$PWD/.pi/settings.json</code> 时不传 provider、model 或
 thinking。</p>
 <ol>
-<li>启动器总是使用 ~–no-skills~，再显式传入 registry 白名单与存在的</li>
+<li>启动器总是使用 <code>--no-skills</code>，再显式传入 registry
+白名单与存在的</li>
 </ol>
-<p>~$PWD/.pi/skills~；不会禁用 Pi 的 AGENTS 上下文链。</p>
+<p><code>$PWD/.pi/skills</code>；不会禁用 Pi 的 AGENTS 上下文链。</p>
 <ol>
 <li>用户在 Pi
 会话中工作。会话原生支持继续、分叉和克隆，适合保留探索分支或</li>
 </ol>
 <p>从已验证节点重新出发。</p>
 <ol>
-<li>需要检查运行状态时输入 ~/route-status~。它显示当前有效
+<li>需要检查运行状态时输入 <code>/route-status</code>。它显示当前有效
 model、thinking、</li>
 </ol>
 <p>profile、Headroom 端点和“手动恢复、无自动 fallback”的策略。</p>
@@ -386,7 +430,7 @@ model、thinking、</li>
 版本及会话配置负责。</p>
 <h4 id="检查点与恢复交互">7.3 检查点与恢复交互</h4>
 <p>Pi 会话树适合保存完整历史，但恢复时用户通常需要的是一段简短、可验证的
-“工作交接卡”。~/checkpoint~ 解决的是这个问题。</p>
+“工作交接卡”。<code>/checkpoint</code> 解决的是这个问题。</p>
 <p>用户必须显式提交五段结构化状态：</p>
 <pre class="example"><code>goal=...; facts=...; verify=...; risks=...; next=...
 </code></pre>
@@ -400,7 +444,7 @@ Risks and blockers
 Next action
 </code></pre>
 <p>记录写到
-~~/.pi/agent/checkpoints/&lt;timestamp&gt;.md~。保存前会限制字段长度并脱敏
+<code>~/.pi/agent/checkpoints/&lt;timestamp&gt;.md</code>。保存前会限制字段长度并脱敏
 key、token、password、secret 的赋值以及 Bearer 值；它不读取完整
 transcript， 也不读取 session JSONL。checkpoint
 不能恢复或撤销文件，更不能替代 Git；它的 作用是让
@@ -421,14 +465,14 @@ resume、fork、clone、上下文压缩或跨会话交接后，仍能快速恢�
 <tbody>
 <tr>
 <td>Explicit routing</td>
-<td>`/route-status` 与 Pi 选择事件</td>
+<td><code>/route-status</code> 与 Pi 选择事件</td>
 <td>当前 Pi model/thinking、profile 元数据</td>
 <td>当前路由和失败恢复提示</td>
 <td>不改写模型、不触发 fallback。</td>
 </tr>
 <tr>
 <td>Subagent delegation</td>
-<td>`subagent` 工具与 workflow prompts</td>
+<td><code>subagent</code> 工具与 workflow prompts</td>
 <td>显式任务、角色、chain 或 parallel 编排</td>
 <td>隔离上下文中的结果、流式进度和 usage</td>
 <td>不默认加载；不共享 transcript 或 SessionManager；不形成 Pi
@@ -436,17 +480,17 @@ resume、fork、clone、上下文压缩或跨会话交接后，仍能快速恢�
 </tr>
 <tr>
 <td>Recovery</td>
-<td>`/checkpoint`</td>
+<td><code>/checkpoint</code></td>
 <td>五个显式任务字段</td>
 <td>脱敏的六段恢复记录</td>
 <td>不解析完整会话、不回滚文件、不处理秘密。</td>
 </tr>
 <tr>
 <td>MCP registration</td>
-<td>`orbit-mcp.ts` + `pi.registerMcpServer`</td>
-<td>launcher 写入的 `PI<sub>ORBITSERVICES</sub>` 回环 endpoint</td>
+<td><code>orbit-mcp.ts</code> + <code>pi.registerMcpServer</code></td>
+<td>launcher 写入的 <code>PI_ORBIT_SERVICES</code> 回环 endpoint</td>
 <td>动态注册的 serena/CRG 工具，只读 profile 白名单</td>
-<td>`/reload` 同名替换注册；无 lazy 连接，不伪装为 orbird
+<td><code>/reload</code> 同名替换注册；无 lazy 连接，不伪装为 orbird
 之外的来源。</td>
 </tr>
 </tbody>
@@ -456,8 +500,8 @@ resume、fork、clone、上下文压缩或跨会话交接后，仍能快速恢�
 数据流、最小权限和失败方式均可在一个扩展文件中审计与测试。</p>
 <h3 id="安全与数据处理">9. 安全与数据处理</h3>
 <ul>
-<li>不生成 ~auth.json~，不将 API key、token 或 secret 写入 Nix
-store、JSON、</li>
+<li>不生成 <code>auth.json</code>，不将 API key、token 或 secret 写入
+Nix store、JSON、</li>
 </ul>
 <p>日志或 checkpoint。</p>
 <ul>
@@ -479,7 +523,8 @@ capability pack。</li>
 <li>替换 OpenCode，或迁移/改写其已有配置；</li>
 <li>provider-chain fallback 与静默模型切换；</li>
 <li>独立的通用子代理调度服务；</li>
-<li>管理凭据、提交 Pi session，或引入实验性 ~pi-server~。</li>
+<li>管理凭据、提交 Pi session，或引入实验性
+<code>pi-server</code>。</li>
 </ul>
 <p>后续若要增加外部工具包或更完整的子代理编排，必须先满足：</p>
 <ol>
@@ -495,10 +540,11 @@ capability pack。</li>
 <li>每个已配置 Darwin host 都能求值，并包含受控 Pi 启动器、Pi
 资源和</li>
 </ol>
-<p><code>org.hujia.headroom.cliproxyapi~。 3. ~system.build.toplevel</code>
-的 dry-run 成功，且不改变 OpenCode 生成输出。</p>
+<p><code>org.hujia.headroom.cliproxyapi</code>。</p>
 <ol>
-<li><code>pi~、~pi-code~、~pi-plan~、~pi-review~、~pi-scout</code>
+<li><code>system.build.toplevel</code> 的 dry-run 成功，且不改变
+OpenCode 生成输出。</li>
+<li><code>pi</code>、<code>pi-code</code>、<code>pi-plan</code>、<code>pi-review</code>、<code>pi-scout</code>
 在无项目设置且缺少</li>
 </ol>
 <p>凭据时安全拒绝；存在项目设置时将完整路由交给 Pi 原生配置。</p>
@@ -509,20 +555,44 @@ capability pack。</li>
 工作流可用于单任务、并行和链式分派，不依赖仓库自定义调度扩展。</li>
 <li><code>/checkpoint</code> 生成六段、脱敏、无 transcript
 的恢复记录。</li>
-<li>Pi 能发现共享 <code>AGENTS.md</code> 与既有 ~SKILL.md~。</li>
+<li>Pi 能发现共享 <code>AGENTS.md</code> 与既有
+<code>SKILL.md</code>。</li>
 <li>文档与 UI 将子代理描述为 Pi
 原生能力，不声称存在仓库自定义调度扩展。</li>
 </ol>
-<p>模块测试位于 ~modules/pi/tests/~；修改任一扩展后，至少执行：</p>
+<p>模块测试位于
+<code>modules/pi/tests/</code>；修改任一扩展后，至少执行：</p>
 <div class="sourceCode" id="cb5"><pre
 class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">node</span> <span class="at">--test</span> modules/pi/tests/<span class="pp">*</span>.test.mjs</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">nix-instantiate</span> <span class="at">--parse</span> pi.nix modules/pi/<span class="pp">*</span>.nix</span></code></pre></div>
 </div>
 </article>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

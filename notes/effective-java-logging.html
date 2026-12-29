@@ -1,33 +1,66 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Effective Java Logging · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="tech,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#effective-java-logging">Effective Java Logging</a></li><li class="toc-l2"><a href="#%E4%BD%BF%E7%94%A8-slf4j-%E4%BD%9C%E4%B8%BA%E6%97%A5%E5%BF%97%E9%97%A8%E9%9D%A2">使用 SLF4J 作为日志门面</a></li><li class="toc-l2"><a href="#%E9%AB%98%E6%95%88%E9%85%8D%E7%BD%AE">高效配置</a></li><li class="toc-l2"><a href="#%E6%81%B0%E5%BD%93%E7%9A%84%E6%97%A5%E5%BF%97%E7%BA%A7%E5%88%AB">恰当的日志级别</a></li><li class="toc-l2"><a href="#%E6%9C%89%E6%84%8F%E4%B9%89%E7%9A%84%E6%97%A5%E5%BF%97%E6%B6%88%E6%81%AF">有意义的日志消息</a></li><li class="toc-l2"><a href="#%E5%BB%B6%E8%BF%9F%E8%AE%A1%E7%AE%97">延迟计算</a></li><li class="toc-l2"><a href="#%E5%A7%8B%E7%BB%88%E8%AE%B0%E5%BD%95%E5%AE%8C%E6%95%B4%E7%9A%84%E5%8C%85%E5%90%AB%E5%A0%86%E6%A0%88%E7%9A%84%E5%BC%82%E5%B8%B8">始终记录完整的，包含堆栈的异常</a></li><li class="toc-l2"><a href="#%E5%AE%9E%E7%8E%B0%E5%BC%82%E6%AD%A5%E6%97%A5%E5%BF%97%E8%AE%B0%E5%BD%95%E6%9D%A5%E6%8F%90%E9%AB%98%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BA%8F%E6%80%A7%E8%83%BD">实现异步日志记录来提高应用程序性能</a></li><li class="toc-l2"><a href="#%E6%8E%A7%E5%88%B6%E6%97%A5%E5%BF%97%E8%AE%B0%E5%BD%95%E7%9A%84%E7%B2%92%E5%BA%A6">控制日志记录的粒度</a></li><li class="toc-l2"><a href="#%E4%B8%BA%E6%97%A5%E5%BF%97%E6%96%87%E4%BB%B6%E9%85%8D%E7%BD%AE%E8%BD%AE%E8%BD%AC%E5%B9%B6%E7%9B%91%E6%8E%A7%E6%97%A5%E5%BF%97%E6%96%87%E4%BB%B6%E7%9A%84%E4%BD%93%E7%A7%AF">为日志文件配置轮转，并监控日志文件的体积</a></li><li class="toc-l2"><a href="#%E4%BF%9D%E6%8A%A4%E6%95%8F%E6%84%9F%E4%BF%A1%E6%81%AF">保护敏感信息</a></li><li class="toc-l2"><a href="#%E7%BB%93%E6%9E%84%E5%8C%96%E6%97%A5%E5%BF%97">结构化日志</a></li><li class="toc-l2"><a href="#%E5%85%B3%E8%81%94%E6%97%A5%E5%BF%97%E5%92%8C%E7%9B%91%E6%8E%A7%E6%8A%A5%E8%AD%A6%E5%B7%A5%E5%85%B7">关联日志和监控报警工具</a></li><li class="toc-l2"><a href="#%E4%B8%AD%E5%BF%83%E5%8C%96%E7%9A%84%E6%97%A5%E5%BF%97">中心化的日志</a></li><li class="toc-l2"><a href="#%E5%A2%9E%E5%BC%BA%E7%9A%84%E6%97%A5%E5%BF%97%E5%B7%A5%E5%85%B7">增强的日志工具</a></li><li class="toc-l1"><a href="#%E5%85%B3%E8%81%94">关联</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">16</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#effective-java-logging">Effective Java Logging</a></li><li class="toc-l2"><a href="#%E4%BD%BF%E7%94%A8-slf4j-%E4%BD%9C%E4%B8%BA%E6%97%A5%E5%BF%97%E9%97%A8%E9%9D%A2">使用 SLF4J 作为日志门面</a></li><li class="toc-l2"><a href="#%E9%AB%98%E6%95%88%E9%85%8D%E7%BD%AE">高效配置</a></li><li class="toc-l2"><a href="#%E6%81%B0%E5%BD%93%E7%9A%84%E6%97%A5%E5%BF%97%E7%BA%A7%E5%88%AB">恰当的日志级别</a></li><li class="toc-l2"><a href="#%E6%9C%89%E6%84%8F%E4%B9%89%E7%9A%84%E6%97%A5%E5%BF%97%E6%B6%88%E6%81%AF">有意义的日志消息</a></li><li class="toc-l2"><a href="#%E5%BB%B6%E8%BF%9F%E8%AE%A1%E7%AE%97">延迟计算</a></li><li class="toc-l2"><a href="#%E5%A7%8B%E7%BB%88%E8%AE%B0%E5%BD%95%E5%AE%8C%E6%95%B4%E7%9A%84%E5%8C%85%E5%90%AB%E5%A0%86%E6%A0%88%E7%9A%84%E5%BC%82%E5%B8%B8">始终记录完整的，包含堆栈的异常</a></li><li class="toc-l2"><a href="#%E5%AE%9E%E7%8E%B0%E5%BC%82%E6%AD%A5%E6%97%A5%E5%BF%97%E8%AE%B0%E5%BD%95%E6%9D%A5%E6%8F%90%E9%AB%98%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BA%8F%E6%80%A7%E8%83%BD">实现异步日志记录来提高应用程序性能</a></li><li class="toc-l2"><a href="#%E6%8E%A7%E5%88%B6%E6%97%A5%E5%BF%97%E8%AE%B0%E5%BD%95%E7%9A%84%E7%B2%92%E5%BA%A6">控制日志记录的粒度</a></li><li class="toc-l2"><a href="#%E4%B8%BA%E6%97%A5%E5%BF%97%E6%96%87%E4%BB%B6%E9%85%8D%E7%BD%AE%E8%BD%AE%E8%BD%AC%E5%B9%B6%E7%9B%91%E6%8E%A7%E6%97%A5%E5%BF%97%E6%96%87%E4%BB%B6%E7%9A%84%E4%BD%93%E7%A7%AF">为日志文件配置轮转，并监控日志文件的体积</a></li><li class="toc-l2"><a href="#%E4%BF%9D%E6%8A%A4%E6%95%8F%E6%84%9F%E4%BF%A1%E6%81%AF">保护敏感信息</a></li><li class="toc-l2"><a href="#%E7%BB%93%E6%9E%84%E5%8C%96%E6%97%A5%E5%BF%97">结构化日志</a></li><li class="toc-l2"><a href="#%E5%85%B3%E8%81%94%E6%97%A5%E5%BF%97%E5%92%8C%E7%9B%91%E6%8E%A7%E6%8A%A5%E8%AD%A6%E5%B7%A5%E5%85%B7">关联日志和监控报警工具</a></li><li class="toc-l2"><a href="#%E4%B8%AD%E5%BF%83%E5%8C%96%E7%9A%84%E6%97%A5%E5%BF%97">中心化的日志</a></li><li class="toc-l2"><a href="#%E5%A2%9E%E5%BC%BA%E7%9A%84%E6%97%A5%E5%BF%97%E5%B7%A5%E5%85%B7">增强的日志工具</a></li><li class="toc-l1"><a href="#%E5%85%B3%E8%81%94">关联</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.384Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 2 分钟</span></p>
 <h1 data-pagefind-meta="title">Effective Java Logging</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.134Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-tech">#tech</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><h2 id="effective-java-logging"><a
 href="https://foojay.io/today/effective-java-logging/">Effective Java
 Logging</a></h2>
@@ -153,11 +186,36 @@ class="sourceCode xml"><code class="sourceCode xml"><span id="cb5-1"><a href="#c
 <li><a href="/notes/axon框架机制.html">Axon框架机制</a></li>
 </ul>
 </div>
-</article><section class="backlinks"><h2>反向链接</h2><ul><li><a href="/notes/axon框架机制.html">Axon框架机制</a></li></ul></section>
+</article><section class="backlinks" aria-labelledby="backlinks-title">
+<h2 id="backlinks-title" class="label">反向链接<span class="count">1</span></h2>
+<ul class="backlink-list"><li><a href="/notes/axon框架机制.html">Axon框架机制</a><span class="meta">2026-12-29 · AREA</span></li></ul>
+</section>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

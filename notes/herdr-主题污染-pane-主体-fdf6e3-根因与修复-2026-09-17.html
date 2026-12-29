@@ -1,33 +1,66 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>herdr 主题污染：pane 主体 #fdf6e3 根因与修复（2026-09-17） · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="darwin,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#herdr-%E4%B8%BB%E9%A2%98%E6%B1%A1%E6%9F%93pane-%E4%B8%BB%E4%BD%93-fdf6e3-%E6%A0%B9%E5%9B%A0%E4%B8%8E%E4%BF%AE%E5%A4%8D2026-09-17">herdr 主题污染：pane 主体 #fdf6e3 根因与修复（2026-09-17）</a></li><li class="toc-l2"><a href="#%E7%8E%B0%E8%B1%A1">现象</a></li><li class="toc-l2"><a href="#%E6%A0%B9%E5%9B%A0">根因</a></li><li class="toc-l2"><a href="#%E4%B8%BA%E4%BB%80%E4%B9%88-theme.name-%E6%8D%A2%E5%86%85%E7%BD%AE%E4%B8%BB%E9%A2%98-%E7%9A%84%E6%97%A7-workaround-%E5%8F%AA%E4%BF%AE%E4%BA%86%E4%B8%80%E5%8D%8A">为什么 &quot;theme.name 换内置主题&quot; 的旧 workaround 只修了一半</a></li><li class="toc-l2"><a href="#%E7%BB%88%E5%B1%80%E4%BF%AE%E5%A4%8D2026-09-17-%E5%82%8D%E6%99%9A%E5%9B%9B%E5%B1%82%E6%89%93%E9%80%9A">终局修复（2026-09-17 傍晚，四层打通）</a></li><li class="toc-l2"><a href="#%E5%8E%86%E5%8F%B2%E6%8E%92%E9%9B%B7%E8%AE%B0%E5%BD%95%E4%BF%9D%E7%95%99%E4%BE%9B%E5%8F%82%E8%80%83">历史排雷记录（保留供参考）</a></li><li class="toc-l2"><a href="#%E4%BF%AE%E5%A4%8D2026-09-17-%E6%89%A7%E8%A1%8C%E7%9C%9F%E6%9C%BA%E5%88%B6%E4%B8%8E%E9%A6%96%E7%89%88%E6%96%B9%E6%A1%88%E4%B8%8D%E5%90%8C">修复（2026-09-17 执行，真机制与首版方案不同）</a></li><li class="toc-l2"><a href="#%E9%85%8D%E7%BD%AE%E5%90%88%E8%A7%84%E7%BB%93%E8%AE%BA%E5%AE%A1%E8%AE%AB">配置合规结论（审讫）</a></li><li class="toc-l2"><a href="#%E7%9B%B8%E5%85%B3%E4%B8%8A%E6%B8%B8-issue">相关上游 issue</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">9</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#herdr-%E4%B8%BB%E9%A2%98%E6%B1%A1%E6%9F%93pane-%E4%B8%BB%E4%BD%93-fdf6e3-%E6%A0%B9%E5%9B%A0%E4%B8%8E%E4%BF%AE%E5%A4%8D2026-09-17">herdr 主题污染：pane 主体 #fdf6e3 根因与修复（2026-09-17）</a></li><li class="toc-l2"><a href="#%E7%8E%B0%E8%B1%A1">现象</a></li><li class="toc-l2"><a href="#%E6%A0%B9%E5%9B%A0">根因</a></li><li class="toc-l2"><a href="#%E4%B8%BA%E4%BB%80%E4%B9%88-theme.name-%E6%8D%A2%E5%86%85%E7%BD%AE%E4%B8%BB%E9%A2%98-%E7%9A%84%E6%97%A7-workaround-%E5%8F%AA%E4%BF%AE%E4%BA%86%E4%B8%80%E5%8D%8A">为什么 &quot;theme.name 换内置主题&quot; 的旧 workaround 只修了一半</a></li><li class="toc-l2"><a href="#%E7%BB%88%E5%B1%80%E4%BF%AE%E5%A4%8D2026-09-17-%E5%82%8D%E6%99%9A%E5%9B%9B%E5%B1%82%E6%89%93%E9%80%9A">终局修复（2026-09-17 傍晚，四层打通）</a></li><li class="toc-l2"><a href="#%E5%8E%86%E5%8F%B2%E6%8E%92%E9%9B%B7%E8%AE%B0%E5%BD%95%E4%BF%9D%E7%95%99%E4%BE%9B%E5%8F%82%E8%80%83">历史排雷记录（保留供参考）</a></li><li class="toc-l2"><a href="#%E4%BF%AE%E5%A4%8D2026-09-17-%E6%89%A7%E8%A1%8C%E7%9C%9F%E6%9C%BA%E5%88%B6%E4%B8%8E%E9%A6%96%E7%89%88%E6%96%B9%E6%A1%88%E4%B8%8D%E5%90%8C">修复（2026-09-17 执行，真机制与首版方案不同）</a></li><li class="toc-l2"><a href="#%E9%85%8D%E7%BD%AE%E5%90%88%E8%A7%84%E7%BB%93%E8%AE%BA%E5%AE%A1%E8%AE%AB">配置合规结论（审讫）</a></li><li class="toc-l2"><a href="#%E7%9B%B8%E5%85%B3%E4%B8%8A%E6%B8%B8-issue">相关上游 issue</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.386Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 4 分钟</span></p>
 <h1 data-pagefind-meta="title">herdr 主题污染：pane 主体 #fdf6e3 根因与修复（2026-09-17）</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.136Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-darwin">#darwin</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><h2 id="herdr-主题污染pane-主体-fdf6e3-根因与修复2026-09-17">herdr
 主题污染：pane 主体 #fdf6e3 根因与修复（2026-09-17）</h2>
 <h3 id="现象">现象</h3>
@@ -46,7 +79,7 @@ palette 却是真实 Monokai Pro Light 值（palette 上报链路正常，fg/bg
 <li>客户端 raw<sub>input</sub> 把 stdin 上任何
 <code>ESC ] 10/11 ; rgb:… ST</code> 解析为</li>
 </ol>
-<p><code>HostDefaultColor~（~parse_default_color_response</code>
+<p><code>HostDefaultColor</code>（<code>parse_default_color_response</code>
 不区分查询响应与 SET 序列）</p>
 <ol>
 <li>→ <code>ClientHostThemeUpdate::DefaultColor</code> 上报 server →
@@ -62,7 +95,8 @@ Ghostty 进程启动。 中间 20:53–21:13 的客户端跑在 tmux 链内。So
 fg/bg 是 9/15 白天某个 宿主链（tmux/测试终端）上报后被 server
 记住的；21:13 干净客户端连接后 palette 被更新为真值，fg/bg
 未被纠正（上报半边断，对应 herdrdev/herdr#4183 的 remaining scope；997
-推送半边在 master@052779c 已修，实测切换时 pane 收到 ~997;1n/2n~）。</p>
+推送半边在 master@052779c 已修，实测切换时 pane 收到
+<code>997;1n/2n</code>）。</p>
 <h3 id="为什么-theme.name-换内置主题-的旧-workaround-只修了一半">为什么
 "theme.name 换内置主题" 的旧 workaround 只修了一半</h3>
 <p>用户 9/15 提交 56daa3b 的认知是"基础主题提供 pane 主体背景"——错误。
@@ -72,18 +106,18 @@ pane 主体背景来自 host<sub>terminaltheme</sub>（宿主上报），与
 #fdf6e3。</p>
 <h3 id="终局修复2026-09-17-傍晚四层打通">终局修复（2026-09-17
 傍晚，四层打通）</h3>
-<p>**真正根因**：nushell autoload/1.display.nu source 的 nu-scripts
-solarized-light 主题自带 ~update terminal~（OSC 10/11/12 SET）——每次
-nushell 启动无条件把 Solarized Light 灌进所在终端：在宿主 Ghostty 里跑过
-→动态色被覆盖→herdr 客户端查询上报 Solarized→server state 污染； 在 pane
-里跑→VT override 被 SET→herdr 尊重程序改色而冻结→新 pane 继承脏 state +
-nushell 再 SET→自我延续。（裸 pty 实测：nu -i 必吐
-<code>OSC 10;#586e75</code> + ~OSC 11;#fdf6e3~；–no-config-file
-则无。）</p>
-<p>**修复（色板单一事实源，四层全部实时响应昼夜）**：</p>
+<p><strong>真正根因</strong>：nushell autoload/1.display.nu source 的
+nu-scripts solarized-light 主题自带 <code>update terminal</code>（OSC
+10/11/12 SET）——每次 nushell 启动无条件把 Solarized Light
+灌进所在终端：在宿主 Ghostty 里跑过 →动态色被覆盖→herdr 客户端查询上报
+Solarized→server state 污染； 在 pane 里跑→VT override 被 SET→herdr
+尊重程序改色而冻结→新 pane 继承脏 state + nushell 再 SET→自我延续。（裸
+pty 实测：nu -i 必吐 <code>OSC 10;#586e75</code> +
+<code>OSC 11;#fdf6e3</code>；–no-config-file 则无。）</p>
+<p><strong>修复（色板单一事实源，四层全部实时响应昼夜）</strong>：</p>
 <ul>
-<li>新增 ~modules/theme/monokai-pro.nix~：Monokai Pro light/dark
-两态</li>
+<li>新增 <code>modules/theme/monokai-pro.nix</code>：Monokai Pro
+light/dark 两态</li>
 </ul>
 <p>色板（终端基础 + ui/chrome + syntax），唯一色值来源。</p>
 <ul>
@@ -103,66 +137,67 @@ TOML 段，</li>
 </ul>
 <p>color<sub>config</sub> 从色板生成，启动时 AppleInterfaceStyle 选板，
 pre<sub>prompt</sub> hook 检测 .GlobalPreferences.plist mtime 动态切板，
-**绝不 SET 终端色**（实测零 OSC 10/11/12 输出）。</p>
+<strong>绝不 SET 终端色</strong>（实测零 OSC 10/11/12 输出）。</p>
 <ul>
 <li>Ghostty：不动（内置主题名引用，是终端配色权威）。</li>
 </ul>
-<p>**部署后存量清理**：①
-<code>nu ops.nu deploy~；② Ghostty 里 ~printf '\033]110\007\033]111\007\033]112\007'</code>
+<p><strong>部署后存量清理</strong>：① <code>nu ops.nu deploy</code>；②
+Ghostty 里 <code>printf '\033]110\007\033]111\007\033]112\007'</code>
 清动态覆盖； ③ 重开 Ghostty 窗口（重启 herdr 客户端→state 刷真值）； ④
 各 pane 重开（pi 会话退出重进）。</p>
 <h3 id="历史排雷记录保留供参考">历史排雷记录（保留供参考）</h3>
 <h3 id="修复2026-09-17-执行真机制与首版方案不同">修复（2026-09-17
 执行，真机制与首版方案不同）</h3>
-<p>首版“重启 server 即愈”的判断**错误**：重启后新 server state
-正确（#faf4f2）， 但 pane 症状照旧。真机制分三层：</p>
+<p>首版“重启 server 即愈”的判断<strong>错误</strong>：重启后新 server
+state 正确（#faf4f2）， 但 pane 症状照旧。真机制分三层：</p>
 <ol>
-<li>*写入即自锁*：<code>write_host_terminal_theme_selective</code> 用
-OSC 10/11</li>
+<li><strong>写入即自锁</strong>：<code>write_host_terminal_theme_selective</code>
+用 OSC 10/11</li>
 </ol>
-<p>**SET 序列**把 host theme 写进 pane VT；herdr 自己的 VT 把这个 SET
-当作 “子程序 SET”回调 <code>DefaultColorEvent::Set</code> →
-~mark<sub>childdefaultcolorchanged</sub>(true)~。</p>
+<p><strong>SET 序列</strong>把 host theme 写进 pane VT；herdr 自己的 VT
+把这个 SET 当作 “子程序 SET”回调 <code>DefaultColorEvent::Set</code> →
+<code>mark_child_default_color_changed(true)</code>。</p>
 <ol>
-<li>*冻结*：此后所有 host theme 更新（含外观切换的 997 →
+<li><strong>冻结</strong>：此后所有 host theme 更新（含外观切换的 997 →
 broadcast）因</li>
 </ol>
-<p><code>child_default_*_changed=true</code> 而**跳过 fg/bg 写入** → VT
-override 层 永久停在首次 SET 的值。这就是 #4183 “frozen at startup
-values” 的机制。</p>
+<p><code>child_default_*_changed=true</code> 而<strong>跳过 fg/bg
+写入</strong> → VT override 层 永久停在首次 SET 的值。这就是 #4183
+“frozen at startup values” 的机制。</p>
 <ol>
-<li>*持久化*：VT override 随 session 快照保存/恢复，重启 server
-也不清。</li>
+<li><strong>持久化</strong>：VT override 随 session 快照保存/恢复，重启
+server 也不清。</li>
 </ol>
 <p>9/15 白天某宿主链（tmux 时代客户端）上报 Solarized fg/bg →
 被写进当时所有 pane VT 并冻结至今（#586e75=herdr solarized palette
 overlay1、 #fdf6e3=panel<sub>bg</sub>，成对出现可作指纹）。</p>
-<p>**解锁操作（实测有效）**：pane 内程序输出
+<p><strong>解锁操作（实测有效）</strong>：pane 内程序输出
 <code>ESC ] 110 ST ESC ] 111 ST</code> （reset 动态 fg/bg）→ herdr
 <code>DefaultColorEvent::Reset</code> → 清 changed 标记 +
 <code>apply_cached_host_default_color</code> 写回正确的 host theme →
 恢复跟随切换。</p>
 <p>8/8 pane 已执行：4 个 shell pane 用 herdr pane send-text；3 个 pi
-会话用 ~!python3 /tmp/herdr-reset-vt.py~（pi bash 模式）；自身 pane 直接
-printf。 验证：Light 下 pane OSC 11 = rgb:fafa/f4f4/f2f2（#faf4f2），切
-Dark 后 = rgb:2d2d/2a2a/2e2e（#2d2a2e），切回 Light 恢复 ——
-跟随完全生效。</p>
-<p>另：纯 Ghostty surface 探测 OSC 查询**必须 tty.setraw**，否则
-canonical
+会话用 <code>!python3 /tmp/herdr-reset-vt.py</code>（pi bash
+模式）；自身 pane 直接 printf。 验证：Light 下 pane OSC 11 =
+rgb:fafa/f4f4/f2f2（#faf4f2），切 Dark 后 =
+rgb:2d2d/2a2a/2e2e（#2d2a2e），切回 Light 恢复 —— 跟随完全生效。</p>
+<p>另：纯 Ghostty surface 探测 OSC 查询<strong>必须
+tty.setraw</strong>，否则 canonical
 行缓冲吞掉无换行的响应，造成“无响应”假象（曾误导排查方向）。</p>
 <p>未来再遇到同类冻结（如上游未修 #4183 前的长期运行会话）：同样的
 <code>printf '\x1b]110\x1b\\\x1b]111\x1b\\'</code>
 即可解锁，无需重启任何东西。</p>
 <h3 id="配置合规结论审讫">配置合规结论（审讫）</h3>
 <ul>
-<li>Ghostty ~theme = light:Monokai Pro Light,dark:Monokai
-Pro~：官方条件主题语法 ✓</li>
-<li>pi ~theme = "monokai-pro-light/monokai-pro-dark"~：官方 light/dark
-auto 格式 ✓，</li>
+<li>Ghostty
+<code>theme = light:Monokai Pro Light,dark:Monokai Pro</code>：官方条件主题语法
+✓</li>
+<li>pi <code>theme = "monokai-pro-light/monokai-pro-dark"</code>：官方
+light/dark auto 格式 ✓，</li>
 </ul>
 <p>两份主题 JSON 覆盖全部 53 required tokens ✓</p>
 <ul>
-<li>herdr ~auto<sub>switch</sub> + custom.dark/light~：官方 0.9.0+ 语法
+<li>herdr <code>auto_switch + custom.dark/light</code>：官方 0.9.0+ 语法
 ✓</li>
 </ul>
 <p>（19 chrome token 全覆写，基础主题色值不参与显示）</p>
@@ -176,10 +211,32 @@ theme</li>
 </ul>
 </div>
 </article>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

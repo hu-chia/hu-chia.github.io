@@ -1,76 +1,113 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>Su Emacs 发行版：设计规格（v2） · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="darwin,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#su-emacs-%E5%8F%91%E8%A1%8C%E7%89%88%E8%AE%BE%E8%AE%A1%E8%A7%84%E6%A0%BCv2">Su Emacs 发行版：设计规格（v2）</a></li><li class="toc-l2"><a href="#%E6%96%87%E6%A1%A3%E7%8A%B6%E6%80%81%E4%B8%8E%E8%8C%83%E5%9B%B4">1. 文档状态与范围</a></li><li class="toc-l2"><a href="#%E6%9C%AF%E8%AF%AD%E4%B8%8E%E5%8E%9F%E5%88%99">2. 术语与原则</a></li><li class="toc-l2"><a href="#%E9%9C%80%E6%B1%82%E5%88%86%E6%9E%90">3. 需求分析</a></li><li class="toc-l2"><a href="#%E5%B7%B2%E6%9C%89%E4%BA%A7%E5%93%81%E8%B0%83%E7%A0%94">4. 已有产品调研</a></li><li class="toc-l2"><a href="#%E5%AE%9E%E7%8E%B0%E6%80%9D%E8%B7%AF">5. 实现思路</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">6</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#su-emacs-%E5%8F%91%E8%A1%8C%E7%89%88%E8%AE%BE%E8%AE%A1%E8%A7%84%E6%A0%BCv2">Su Emacs 发行版：设计规格（v2）</a></li><li class="toc-l2"><a href="#%E6%96%87%E6%A1%A3%E7%8A%B6%E6%80%81%E4%B8%8E%E8%8C%83%E5%9B%B4">1. 文档状态与范围</a></li><li class="toc-l2"><a href="#%E6%9C%AF%E8%AF%AD%E4%B8%8E%E5%8E%9F%E5%88%99">2. 术语与原则</a></li><li class="toc-l2"><a href="#%E9%9C%80%E6%B1%82%E5%88%86%E6%9E%90">3. 需求分析</a></li><li class="toc-l2"><a href="#%E5%B7%B2%E6%9C%89%E4%BA%A7%E5%93%81%E8%B0%83%E7%A0%94">4. 已有产品调研</a></li><li class="toc-l2"><a href="#%E5%AE%9E%E7%8E%B0%E6%80%9D%E8%B7%AF">5. 实现思路</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.386Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 14 分钟</span></p>
 <h1 data-pagefind-meta="title">Su Emacs 发行版：设计规格（v2）</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.137Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-darwin">#darwin</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><h2 id="su-emacs-发行版设计规格v2">Su Emacs 发行版：设计规格（v2）</h2>
 <h3 id="文档状态与范围">1. 文档状态与范围</h3>
 <p>本文是「Su」（素）——基于最新大版本 vanilla Emacs 自建的个人发行版——的
 中文设计规格，也是 <code>modules/emacs/su/</code> 的立项依据。Pi
 侧反向桥与 skills 涉及
-<code>modules/mcp.nix~、~modules/agents/skills/</code>
+<code>modules/mcp.nix</code>、<code>modules/agents/skills/</code>
 的改动同样在范围内。</p>
 <p>本文区分三类内容：</p>
 <ul>
-<li>**已确认决策**：用户拍板事项（v2 已吸收全部 15 条修正意见）；</li>
-<li>**待验证假设（V）**：实施前需核实的包状态或技术行为；</li>
-<li>**开放问题（O）**：实施期二次决策的选型。</li>
+<li><strong>已确认决策</strong>：用户拍板事项（v2 已吸收全部 15
+条修正意见）；</li>
+<li><strong>待验证假设（V）</strong>：实施前需核实的包状态或技术行为；</li>
+<li><strong>开放问题（O）</strong>：实施期二次决策的选型。</li>
 </ul>
 <p>已确认决策摘要（v2）：</p>
 <ol>
-<li>基线 *Emacs 最新大版本（31）*；nixpkgs 跟进前以 30.2
+<li>基线 <strong>Emacs 最新大版本（31）</strong>；nixpkgs 跟进前以 30.2
 过渡（§3.2-O1）；</li>
-<li>*Doom 直接退役*，不设并存期（P1 一次切换）；</li>
-<li>pi 反向桥 + chat 交互 + 内置 skills *首期*（P4）；</li>
-<li>笔记复刻 Logseq（*含 journal 时间线界面*，交互参考
-Craft），*排除*</li>
+<li><strong>Doom 直接退役</strong>，不设并存期（P1 一次切换）；</li>
+<li>pi 反向桥 + chat 交互 + 内置 skills
+<strong>首期</strong>（P4）；</li>
+<li>笔记复刻 Logseq（<strong>含 journal 时间线界面</strong>，交互参考
+Craft），<strong>排除</strong></li>
 </ol>
 <p>无限画布与图谱；不做鼠标拖拽块；</p>
 <ol>
-<li>笔记库**重构导入**，不迁就旧 Doom 配置兼容性；vulpea 移除；</li>
-<li>配置源全部为 *literate org 文件，中英双语*；</li>
-<li>包来源**官方等级制**：内置 &gt; GNU ELPA &gt; NonGNU ELPA &gt;
-MELPA/GitHub</li>
+<li>笔记库<strong>重构导入</strong>，不迁就旧 Doom 配置兼容性；vulpea
+移除；</li>
+<li>配置源全部为 <strong>literate org 文件，中英双语</strong>；</li>
+<li>包来源<strong>官方等级制</strong>：内置 &gt; GNU ELPA &gt; NonGNU
+ELPA &gt; MELPA/GitHub</li>
 </ol>
 <p>（仅"事实标准"级才准入）；</p>
 <ol>
-<li>终端：内嵌 *eat*（GNU ELPA）+ 外部 *ghostty*；vterm 退役；</li>
+<li>终端：内嵌 <strong>eat</strong>（GNU ELPA）+ 外部
+<strong>ghostty</strong>；vterm 退役；</li>
 <li>fork：<strong>跨语言网格对齐
 patch（su-cjk-grid-align，功能性）已实施</strong></li>
 </ol>
 <p>（P2，基点 upstream emacs-30.2，xdisp.c + nsterm.m）；视觉类
 patch（macport）仍按原判据 P7 评估。</p>
 <h3 id="术语与原则">2. 术语与原则</h3>
-<p>**「自绘 chrome」澄清**（回应评审问题）：chrome
+<p><strong>「自绘 chrome」澄清</strong>（回应评审问题）：chrome
 是界面装饰层的行业术语 （浏览器语境里指窗口框架而非网页内容），与
 Chromium 无关。Emacs 的 header-line / tab-line / mode-line
 是内建的、完全可编程的界面栏，"自绘 chrome" = 用这三者 + face
-定制**替代原生标题栏、工具栏、标签栏**的视觉
+定制<strong>替代原生标题栏、工具栏、标签栏</strong>的视觉
 职责。全程不涉及任何浏览器引擎。真正嵌入 WebKit 渲染的是另一项可选能力
 （内置 xwidgets-webkit），与本条无关，且非 Su 依赖项。</p>
 <p>四目标 → 六原则（v2 新增第 6 条）：</p>
@@ -88,7 +125,8 @@ Chromium 无关。Emacs 的 header-line / tab-line / mode-line
 </tr>
 <tr>
 <td>高效、按需、原生优先</td>
-<td>内置优先；第三方准入须过官方等级制；统一 `su!` 惰性宏</td>
+<td>内置优先；第三方准入须过官方等级制；统一 <code>su!</code>
+惰性宏</td>
 </tr>
 <tr>
 <td>TUI / GUI 兼顾</td>
@@ -110,9 +148,9 @@ Chromium 无关。Emacs 的 header-line / tab-line / mode-line
 </table>
 <p>仲裁顺序：原生优先 &gt; TUI 可用 &gt; 极简外观 &gt; 功能数量。</p>
 <h3 id="需求分析">3. 需求分析</h3>
-<p>编号 ~R-&lt;域&gt;-&lt;序号&gt;~；v2
-起每项附**可行性论证与前置条件**（依据 Emacs NEWS/内建文档或包来源，标注
-V/O）。</p>
+<p>编号 <code>R-&lt;域&gt;-&lt;序号&gt;</code>；v2
+起每项附<strong>可行性论证与前置条件</strong>（依据 Emacs
+NEWS/内建文档或包来源，标注 V/O）。</p>
 <h4 id="uir-ui">3.1 UI（R-UI）</h4>
 <table>
 <thead>
@@ -127,23 +165,24 @@ V/O）。</p>
 <tr>
 <td>R-UI-01</td>
 <td>无 menu/tool/scroll-bar，GUI 与 TUI 一致</td>
-<td>内置 `menu-bar-mode` 等关闭即可，无前置</td>
+<td>内置 <code>menu-bar-mode</code> 等关闭即可，无前置</td>
 <td>启动后不可见</td>
 </tr>
 <tr>
 <td>R-UI-02</td>
-<td>macOS：undecorated frame + `ns-transparent-titlebar`
+<td>macOS：undecorated frame + <code>ns-transparent-titlebar</code>
 深色透明标题栏</td>
-<td>`undecorated` frame 参数：ns port 自 Emacs 29 支持（Emacs 29
-NEWS「The ns port now supports the undecorated frame
-parameter」）；`ns-transparent-titlebar`/`ns-appearance` 为 Emacs 26+ ns
-专属参数。前置：GUI + macOS + ns 构建</td>
+<td><code>undecorated</code> frame 参数：ns port 自 Emacs 29 支持（Emacs
+29 NEWS「The ns port now supports the undecorated frame
+parameter」）；<code>ns-transparent-titlebar</code>/<code>ns-appearance</code>
+为 Emacs 26+ ns 专属参数。前置：GUI + macOS + ns 构建</td>
 <td>GUI 截图评审</td>
 </tr>
 <tr>
 <td>R-UI-03</td>
-<td>自绘 chrome：header-line 当路径栏（**内置 `breadcrumb-mode`**，Emacs
-28+）、`tab-line`（Emacs 27+）当 workspace 标签、极简
+<td>自绘 chrome：header-line 当路径栏（<strong>内置
+<code>breadcrumb-mode</code></strong>，Emacs
+28+）、<code>tab-line</code>（Emacs 27+）当 workspace 标签、极简
 modeline（mood-line 或 ≤80 行自绘）</td>
 <td>三者皆内建机制；mood-line 为
 V（GitHub，维护中）否则自绘。无浏览器依赖（见 §2 澄清）</td>
@@ -151,32 +190,33 @@ V（GitHub，维护中）否则自绘。无浏览器依赖（见 §2 澄清）</
 </tr>
 <tr>
 <td>R-UI-04</td>
-<td>主题内置 **Modus 家族**为唯一主主题；扁平化清空全部 `:box`；深色
-Monokai 风为副 profile</td>
+<td>主题内置 <strong>Modus 家族</strong>为唯一主主题；扁平化清空全部
+<code>:box</code>；深色 Monokai 风为副 profile</td>
 <td>Modus 为 Emacs 28+ 内置（含 Vivendi/Operandi/Tinted），TUI
 渲染经官方可访问性认证；前置：无</td>
 <td>主题切换命令 + face 审计</td>
 </tr>
 <tr>
 <td>R-UI-05</td>
-<td>`pixel-scroll-precision-mode`（内置）</td>
+<td><code>pixel-scroll-precision-mode</code>（内置）</td>
 <td>Emacs 29+，macOS 触摸板像素级滚动；TUI 自动无效（无前置）</td>
 <td>手感验收</td>
 </tr>
 <tr>
 <td>R-UI-06</td>
-<td>**自研 `su-dashboard` 启动屏**（替换旧 homescreen）：今日 journal
-时间线预览、近期 roam 笔记、agenda 今日项、pi 会话快捷入口；极简
-ASCII/face 排版，无图标依赖</td>
-<td>纯 elisp 特殊 major mode + `display-line-numbers nil`；数据源
-org-roam DB + org-ql（均为既有依赖）；自研量约 200-400 行</td>
+<td><strong>自研 <code>su-dashboard</code> 启动屏</strong>（替换旧
+homescreen）：今日 journal 时间线预览、近期 roam 笔记、agenda 今日项、pi
+会话快捷入口；极简 ASCII/face 排版，无图标依赖</td>
+<td>纯 elisp 特殊 major mode +
+<code>display-line-numbers nil</code>；数据源 org-roam DB +
+org-ql（均为既有依赖）；自研量约 200-400 行</td>
 <td>启动直达；TUI 同版式</td>
 </tr>
 <tr>
 <td>R-UI-07</td>
-<td>**中文对齐两层根治（P2 定案）**：①根本层 = C patch
-`su-cjk-grid-align`：`gui<sub>produceglyphs</sub>` 处将 2 列宽字符
-pixel<sub>width</sub> 规整为
+<td><strong>中文对齐两层根治（P2 定案）</strong>：①根本层 = C patch
+<code>su-cjk-grid-align</code>：<code>gui_produce_glyphs</code> 处将 2
+列宽字符 pixel<sub>width</sub> 规整为
 2×FRAME<sub>COLUMNWIDTH</sub>（只放大、字形不缩），ns 绘制端逐 glyph
 定位（nsterm.m）——对齐由渲染层保证，与字体选型/字号/DPI 解耦，TTY
 不受影响（终端按 cell 渲染）；②兑底层 = fontset 回退 + pt 配对（未 patch
@@ -192,28 +232,29 @@ pixel<sub>width</sub> 规整为
 <td>svg-tag 徽章化 TODO/标签/折叠指示</td>
 <td>svg-tag-mode 为 GitHub 个人项目（V：维护状态）；TUI 降级彩色
 face。若 V 失败则退化为 face + 内置 org
-prettify（`org-pretty-entities`）</td>
+prettify（<code>org-pretty-entities</code>）</td>
 <td>双形态截图</td>
 </tr>
 <tr>
 <td>R-UI-09</td>
-<td>**随系统切换夜晚模式**：macOS 外观变化自动切换 Modus Vivendi ↔︎
-Operandi</td>
-<td>内置 `ns-system-appearance-change-functions`（Emacs 28+ ns
-port，官方 NEWS 依据）；TUI 无系统外观事件，固定深色 +
+<td><strong>随系统切换夜晚模式</strong>：macOS 外观变化自动切换 Modus
+Vivendi ↔︎ Operandi</td>
+<td>内置 <code>ns-system-appearance-change-functions</code>（Emacs 28+
+ns port，官方 NEWS 依据）；TUI 无系统外观事件，固定深色 +
 手动切换命令兜底</td>
 <td>系统设置切深色，Emacs 主题即时跟随</td>
 </tr>
 <tr>
 <td>R-UI-10</td>
-<td>**中文渲染细节（face 属性与 metrics，v2.1 新增）**：①
-下划线不切入字形——`x-underline-at-descent-line` +
-`x-underline-minimum-offset`（内置）将下划线移至 descent line 下方；②
-粗体不溢出字符单元——字体选型强制自带 **true bold 字重**，禁 synthetic
-bold（合成加粗使笔画溢出 advance 框，破坏相邻对齐）；③
-行高与基线稳定——主字体与 CJK 回退字体的 ascent/descent metrics
-匹配（Sarasa 的设计目标即此），`line-spacing` 兜底微调；④
-高亮/选区色块在 CJK 边缘的拼接缝隙列为观察项</td>
+<td><strong>中文渲染细节（face 属性与 metrics，v2.1 新增）</strong>：①
+下划线不切入字形——<code>x-underline-at-descent-line</code> +
+<code>x-underline-minimum-offset</code>（内置）将下划线移至 descent line
+下方；② 粗体不溢出字符单元——字体选型强制自带 <strong>true bold
+字重</strong>，禁 synthetic bold（合成加粗使笔画溢出 advance
+框，破坏相邻对齐）；③ 行高与基线稳定——主字体与 CJK 回退字体的
+ascent/descent metrics 匹配（Sarasa
+的设计目标即此），<code>line-spacing</code> 兜底微调；④ 高亮/选区色块在
+CJK 边缘的拼接缝隙列为观察项</td>
 <td>①②③ 均为内置机制/字体属性；LXGW WenKai Mono 无 bold 字重 →
 中文强调场景降权（O8：色彩强调或字重映射替代，P2 定案）；TUI
 下划线/粗体由终端绘制，位置不可控，接受降级</td>
@@ -235,16 +276,17 @@ bold（合成加粗使笔画溢出 advance 框，破坏相邻对齐）；③
 <tr>
 <td>R-PERF-01</td>
 <td>原生优先清单</td>
-<td>`use-package`、`eglot`、`treesit`、`project`、`compile`、`dired`、`xref`、`isearch/occur`、`pixel-scroll-precision`、`breadcrumb`、`tab-line`、**`which-key`（Emacs
-30 起内置）**、`repeat-mode`、`org`、`org-roam-dailies`（随
+<td><code>use-package</code>、<code>eglot</code>、<code>treesit</code>、<code>project</code>、<code>compile</code>、<code>dired</code>、<code>xref</code>、<code>isearch/occur</code>、<code>pixel-scroll-precision</code>、<code>breadcrumb</code>、<code>tab-line</code>、<strong><code>which-key</code>（Emacs
+30
+起内置）</strong>、<code>repeat-mode</code>、<code>org</code>、<code>org-roam-dailies</code>（随
 org-roam）</td>
 </tr>
 <tr>
 <td>R-PERF-02</td>
 <td>第三方准入白名单（按官方等级制标注来源）</td>
 <td>vertico/marginalia/orderless/consult/embark（GitHub，minad/oantolin，事实标准）；corfu+cape（同上）；evil/evil-collection/evil-org（GitHub，事实标准）；magit（NonGNU
-ELPA 收录，事实标准）；**eat（GNU
-ELPA，官方）**；gptel（GitHub，事实标准、极活跃）；gcmh（GitHub，小而稳）；org
+ELPA 收录，事实标准）；<strong>eat（GNU
+ELPA，官方）</strong>；gptel（GitHub，事实标准、极活跃）；gcmh（GitHub，小而稳）；org
 生态见 §3.5</td>
 </tr>
 <tr>
@@ -254,15 +296,16 @@ ELPA，官方）**；gptel（GitHub，事实标准、极活跃）；gcmh（GitHu
 </tr>
 <tr>
 <td>R-PERF-04</td>
-<td>按需纪律：模块 org 源 tangle 出的 el 顶层禁 `require`；`su!` 宏
-`:commands/:hook/:mode` 必填其一</td>
+<td>按需纪律：模块 org 源 tangle 出的 el 顶层禁
+<code>require</code>；<code>su!</code> 宏
+<code>:commands/:hook/:mode</code> 必填其一</td>
 <td>静态审计</td>
 </tr>
 <tr>
 <td>R-PERF-05</td>
 <td>性能预算：TUI daemon 冷启 &lt; 800ms；client 打开 &lt; 150ms；GC
 沿用 gcmh 64MB</td>
-<td>报告归档 `docs/agent-notes/su-perf-baseline.md`</td>
+<td>报告归档 <code>docs/agent-notes/su-perf-baseline.md</code></td>
 </tr>
 <tr>
 <td>R-PERF-06</td>
@@ -272,15 +315,18 @@ wrapper</td>
 </tr>
 <tr>
 <td>R-PERF-07</td>
-<td>**基线 Emacs 31**；nixpkgs 现状（2025-09 查证）：`emacs31`
-别名未建，最新为 `emacs30`（30.2）与 `emacs-macport`（30.2.50）</td>
+<td><strong>基线 Emacs 31</strong>；nixpkgs 现状（2025-09
+查证）：<code>emacs31</code> 别名未建，最新为
+<code>emacs30</code>（30.2）与
+<code>emacs-macport</code>（30.2.50）</td>
 <td>O1：P1 以 emacs30 落地（30 与 31 对本 spec 引用能力无差异，见 §3.1
-论证），`nu ops.nu update` 跟踪，31 进 nixpkgs 后一行切换</td>
+论证），<code>nu ops.nu update</code> 跟踪，31 进 nixpkgs
+后一行切换</td>
 </tr>
 <tr>
 <td>R-PERF-08</td>
 <td>literate 性能纪律：org 源仅 mtime 变化才
-re-tangle（`org-babel-load-file` 内建缓存）；tangle 产物 .el
+re-tangle（<code>org-babel-load-file</code> 内建缓存）；tangle 产物 .el
 不入源（部署期生成）</td>
 <td>启动预算内验证</td>
 </tr>
@@ -299,9 +345,9 @@ re-tangle（`org-babel-load-file` 内建缓存）；tangle 产物 .el
 <tbody>
 <tr>
 <td>R-DUAL-01</td>
-<td>**内嵌终端 eat**（GNU ELPA，纯 elisp，TUI 内嵌渲染质量好）替代
-vterm；**外部终端 ghostty**（nixpkgs 1.3.1 已查证）：`su-open-term`
-在项目根开 ghostty 窗口</td>
+<td><strong>内嵌终端 eat</strong>（GNU ELPA，纯 elisp，TUI
+内嵌渲染质量好）替代 vterm；<strong>外部终端 ghostty</strong>（nixpkgs
+1.3.1 已查证）：<code>su-open-term</code> 在项目根开 ghostty 窗口</td>
 <td>eat 官方 ELPA 在列；ghostty 经 home.nix 安装。vterm 及其 C
 依赖退役</td>
 </tr>
@@ -312,7 +358,8 @@ vterm；**外部终端 ghostty**（nixpkgs 1.3.1 已查证）：`su-open-term`
 </tr>
 <tr>
 <td>R-DUAL-03</td>
-<td>`xterm-mouse-mode`（内置）+ true-color 探测（COLORTERM）</td>
+<td><code>xterm-mouse-mode</code>（内置）+ true-color
+探测（COLORTERM）</td>
 <td>内置</td>
 </tr>
 <tr>
@@ -323,7 +370,7 @@ hover、eldoc-box、xwidgets、org-bars SVG）及 TUI 降级路径</td>
 </tr>
 <tr>
 <td>R-DUAL-05</td>
-<td>ssh + `emacs -nw` 冒烟清单：编辑/org
+<td>ssh + <code>emacs -nw</code> 冒烟清单：编辑/org
 折叠/consult/magit/su-pi/dashboard/journal</td>
 <td>逐条通过</td>
 </tr>
@@ -341,17 +388,21 @@ hover、eldoc-box、xwidgets、org-bars SVG）及 TUI 降级路径</td>
 <tbody>
 <tr>
 <td>R-AI-01</td>
-<td>pi 三入口：eat 内直跑 `pi`；`su-pi-print`（region/buffer → `pi
-–print` 异步）；`su-pi-stream`（`–mode json` 流式打字机）</td>
+<td>pi 三入口：eat 内直跑
+<code>pi</code>；<code>su-pi-print</code>（region/buffer →
+<code>pi --print</code>
+异步）；<code>su-pi-stream</code>（<code>--mode json</code>
+流式打字机）</td>
 <td>官方 CLI 集成面已核实（pi docs/cli-integration.md）</td>
 </tr>
 <tr>
 <td>R-AI-02</td>
-<td>**反向桥**：Emacs 作为 MCP server 暴露给 pi——buffer
+<td><strong>反向桥</strong>：Emacs 作为 MCP server 暴露给 pi——buffer
 读写、point/mark、elisp eval、org-roam 查询；注册进
-`modules/mcp.nix`</td>
+<code>modules/mcp.nix</code></td>
 <td>pi 原生 MCP 通道（仓库既有部署，见 AGENTS.md）。选型 O2：社区
-emacs-mcp（V）vs 自研 stdio server（node + `emacsclient –eval`）</td>
+emacs-mcp（V）vs 自研 stdio server（node +
+<code>emacsclient --eval</code>）</td>
 </tr>
 <tr>
 <td>R-AI-03</td>
@@ -360,21 +411,23 @@ emacs-mcp（V）vs 自研 stdio server（node + `emacsclient –eval`）</td>
 </tr>
 <tr>
 <td>R-AI-04</td>
-<td>**chat 式交互界面（v2 新增）**：统一的 `su-ai-chat` 入口——gptel org
-后端对话（含上下文快照当前
-buffer/region），模型可执行**编辑动作建议**；pi 会话（stream
-模式）同界面切换；TUI 全兼容</td>
+<td><strong>chat 式交互界面（v2 新增）</strong>：统一的
+<code>su-ai-chat</code> 入口——gptel org 后端对话（含上下文快照当前
+buffer/region），模型可执行<strong>编辑动作建议</strong>；pi
+会话（stream 模式）同界面切换；TUI 全兼容</td>
 <td>基于 gptel 现有 org UI + su-pi-stream
 组合封装，自研量集中在交互层</td>
 </tr>
 <tr>
 <td>R-AI-05</td>
-<td>**内置 skills（v2 新增）**：随 Su 发行 emacs 操作技能包，源放
-`modules/agents/skills/su-emacs-*/`（复用 skills.nix 自动扫描部署到
-`~/.agents/skills/`，pi 按需发现）。首批五枚：①`su-emacs-notes`（roam
-检索/建链/重构）②`su-emacs-agenda`（时间线/调度调整）③`su-emacs-reading`（代码导航与
-xref/imenu）④`su-emacs-git`（magit
-工作流）⑤`su-emacs-buffer`（窗口/buffer/布局操作）</td>
+<td><strong>内置 skills（v2 新增）</strong>：随 Su 发行 emacs
+操作技能包，源放 <code>modules/agents/skills/su-emacs-*/</code>（复用
+skills.nix 自动扫描部署到 <code
+class="verbatim">~/.agents/skills/</code>，pi
+按需发现）。首批五枚：①<code>su-emacs-notes</code>（roam
+检索/建链/重构）②<code>su-emacs-agenda</code>（时间线/调度调整）③<code>su-emacs-reading</code>（代码导航与
+xref/imenu）④<code>su-emacs-git</code>（magit
+工作流）⑤<code>su-emacs-buffer</code>（窗口/buffer/布局操作）</td>
 <td>skills 机制为 pi 原生（SKILL.md），仓库已有部署通道</td>
 </tr>
 <tr>
@@ -386,9 +439,9 @@ xref/imenu）④`su-emacs-git`（magit
 </table>
 <h4 id="笔记r-note重构导入-logseq-交互复刻">3.5 笔记（R-NOTE）：重构导入
 + Logseq 交互复刻</h4>
-<p>**排除项**：无限画布、图谱可视化、鼠标拖拽块（v2 明确删除
-R-NOTE-15）。</p>
-<p>**库与兼容**（v2 改向）：</p>
+<p><strong>排除项</strong>：无限画布、图谱可视化、鼠标拖拽块（v2
+明确删除 R-NOTE-15）。</p>
+<p><strong>库与兼容</strong>（v2 改向）：</p>
 <table>
 <thead>
 <tr>
@@ -399,11 +452,11 @@ R-NOTE-15）。</p>
 <tbody>
 <tr>
 <td>R-NOTE-00</td>
-<td>**重构导入**：`~/org`
+<td><strong>重构导入</strong>：<code class="verbatim">~/org</code>
 重组为新库结构（dailies/、areas/、projects/、refs/），一次性脚本
-`su-note-import`（org-roam id
-保留、链接改写、旧模板清退）；**不迁就旧配置**；vulpea
-**移除**，其职责由 org-roam 原生 DB + org-ql
+<code>su-note-import</code>（org-roam id
+保留、链接改写、旧模板清退）；<strong>不迁就旧配置</strong>；vulpea
+<strong>移除</strong>，其职责由 org-roam 原生 DB + org-ql
 覆盖（官方等级制）；roam-agenda 自研模块以 org-ql 重写</td>
 </tr>
 </tbody>
@@ -422,26 +475,27 @@ R-NOTE-15）。</p>
 <tr>
 <td>R-NOTE-01</td>
 <td>大纲折叠 + 缩进引导线</td>
-<td>`org-indent`（内置）+ org-bars（V：GitHub 维护状态；失败则内置
-org-indent 兜底）</td>
+<td><code>org-indent</code>（内置）+ org-bars（V：GitHub
+维护状态；失败则内置 org-indent 兜底）</td>
 <td>双</td>
 </tr>
 <tr>
 <td>R-NOTE-02</td>
 <td>折叠 bullet 图标</td>
-<td>`org-ellipsis` 定制（R-UI-08 徽章化）</td>
+<td><code>org-ellipsis</code> 定制（R-UI-08 徽章化）</td>
 <td>双</td>
 </tr>
 <tr>
 <td>R-NOTE-03</td>
 <td>Zoom in/out</td>
-<td>`su-zoom`：narrow + breadcrumb + `q` widen</td>
+<td><code>su-zoom</code>：narrow + breadcrumb + <code>q</code>
+widen</td>
 <td>双</td>
 </tr>
 <tr>
 <td>R-NOTE-04</td>
 <td>WYSIWYG</td>
-<td>`org-appear`（GitHub，稳定）</td>
+<td><code>org-appear</code>（GitHub，稳定）</td>
 <td>双</td>
 </tr>
 <tr>
@@ -452,22 +506,22 @@ org-indent 兜底）</td>
 </tr>
 <tr>
 <td>R-NOTE-06</td>
-<td>`((块引用))` 内联渲染</td>
+<td><code>((块引用))</code> 内联渲染</td>
 <td>org id + org-transclusion（GitHub，活跃）</td>
 <td>双</td>
 </tr>
 <tr>
 <td>R-NOTE-07</td>
 <td>块操作菜单</td>
-<td>`transient`（内置，magit 同源）自研面板</td>
+<td><code>transient</code>（内置，magit 同源）自研面板</td>
 <td>双</td>
 </tr>
 <tr>
 <td>R-NOTE-08</td>
-<td>右侧 sidebar + Ctrl+点击侧栏打开；**Craft 式"卡片"**：sidebar
-打开任意 roam 页为独立卡片 tab</td>
-<td>`display-buffer-in-side-window` + advice `org-open-at-point`；侧栏
-tab-line 多卡片</td>
+<td>右侧 sidebar + Ctrl+点击侧栏打开；<strong>Craft
+式"卡片"</strong>：sidebar 打开任意 roam 页为独立卡片 tab</td>
+<td><code>display-buffer-in-side-window</code> + advice
+<code>org-open-at-point</code>；侧栏 tab-line 多卡片</td>
 <td>双</td>
 </tr>
 <tr>
@@ -485,35 +539,36 @@ consult-read + roam DB 自封装替代）</td>
 </tr>
 <tr>
 <td>R-NOTE-11</td>
-<td><code>~`/` 命令面板~</code> **已撤销**（2026-10-14 用户裁决：与 evil
-`/` 搜索肌肉记忆冲突，搜索频率远高于块操作；块菜单保留 SPC o b
+<td><del><code>/</code> 命令面板</del>
+<strong>已撤销</strong>（2026-10-14 用户裁决：与 evil <code>/</code>
+搜索肌肉记忆冲突，搜索频率远高于块操作；块菜单保留 SPC o b
 唯一入口）</td>
 <td>—</td>
 <td>双</td>
 </tr>
 <tr>
 <td>R-NOTE-12</td>
-<td>`{{query}}` 查询块</td>
-<td>org 动态块 + **org-ql**（GitHub，yantar92/org-ql，事实标准）+ roam
+<td><code>{{query}}</code> 查询块</td>
+<td>org 动态块 +
+<strong>org-ql</strong>（GitHub，yantar92/org-ql，事实标准）+ roam
 DB</td>
 <td>双</td>
 </tr>
 <tr>
 <td>R-NOTE-13</td>
-<td><strong><strong>Journal 时间线界面（v2
-升级为核心交互）</strong></strong></td>
-<td>自研 `su-journal`：聚合 dailies 的**时间线视图**（日期 section
-倒序、今日置顶可编辑、TODO 内联勾选、clock/事件混排）；交互清单：j/k
-日间导航、RET 进入当日、x 勾选、c 捕获、d 日历选日、s 时间线内搜索、&lt;
-&gt; 周跳转；dashboard 与其联动（R-UI-06）。视觉层级参考
-Craft：日期层级排版、进度徽章、渐变 face。自研模块约 400-600 行，P5
-核心交付</td>
+<td><strong>Journal 时间线界面（v2 升级为核心交互）</strong></td>
+<td>自研 <code>su-journal</code>：聚合 dailies
+的<strong>时间线视图</strong>（日期 section 倒序、今日置顶可编辑、TODO
+内联勾选、clock/事件混排）；交互清单：j/k 日间导航、RET 进入当日、x
+勾选、c 捕获、d 日历选日、s 时间线内搜索、&lt; &gt; 周跳转；dashboard
+与其联动（R-UI-06）。视觉层级参考 Craft：日期层级排版、进度徽章、渐变
+face。自研模块约 400-600 行，P5 核心交付</td>
 <td>双</td>
 </tr>
 <tr>
 <td>R-NOTE-14</td>
 <td>反链面板</td>
-<td>`org-roam-buffer` 常驻 sidebar</td>
+<td><code>org-roam-buffer</code> 常驻 sidebar</td>
 <td>双</td>
 </tr>
 </tbody>
@@ -536,38 +591,47 @@ json、yaml、markdown、nix、sh、latex、plantuml、protobuf、emacs-lisp。<
 <tbody>
 <tr>
 <td>R-MIG-01</td>
-<td>**P1 一次切换**：`modules/emacs/doom/` 部署移除、`ops.nu
-doom-sync/emacs-restart` 改指 Su、`services.emacs` 指向 Su；Su
-部署至标准位置 `~/.config/emacs/`（Doom 让位后无需 `–init-directory`
-并存机制），daemon 名 `emacs`（默认）</td>
+<td><strong>P1 一次切换</strong>：<code>modules/emacs/doom/</code>
+部署移除、<code>ops.nu doom-sync/emacs-restart</code> 改指
+Su、<code>services.emacs</code> 指向 Su；Su 部署至标准位置 <code
+class="verbatim">~/.config/emacs/</code>（Doom 让位后无需
+<code>--init-directory</code> 并存机制），daemon 名
+<code>emacs</code>（默认）</td>
 </tr>
 <tr>
 <td>R-MIG-02</td>
-<td>Doom 自研三模块处置：`homescreen` 由 su-dashboard 替代；`file-magic`
-按需重写为 Su 模块（P5 后评估）；`roam-agenda` 并入 su-journal；snippets
-平移 yasnippet 源</td>
+<td>Doom 自研三模块处置：<code>homescreen</code> 由 su-dashboard
+替代；<code>file-magic</code> 按需重写为 Su 模块（P5
+后评估）；<code>roam-agenda</code> 并入 su-journal；snippets 平移
+yasnippet 源</td>
 </tr>
 <tr>
 <td>R-MIG-03</td>
-<td>键位：evil + evil-collection + evil-org 全量；**内置
-which-key**；自研 `su-leader` 宏（define-key+which-key 注册，零依赖）建
-SPC 前缀树；`repeat-mode`（内置）用于按键链；键位表成文 README</td>
+<td>键位：evil + evil-collection + evil-org 全量；<strong>内置
+which-key</strong>；自研 <code>su-leader</code> 宏（define-key+which-key
+注册，零依赖）建 SPC
+前缀树；<code>repeat-mode</code>（内置）用于按键链；键位表成文
+README</td>
 </tr>
 </tbody>
 </table>
 <h4 id="非功能r-nfr">3.8 非功能（R-NFR）</h4>
 <ul>
-<li><strong><strong>literate 双语</strong>*（v2 新增）：全部配置源为
-~</strong>.org~，每节中文正文 +</li>
+<li><strong>literate 双语</strong>（v2 新增）：全部配置源为
+<code>*.org</code>，每节中文正文 +</li>
 </ul>
-<p>English summary 对照；~init.el~ 为 ≤20 行薄壳，仅设
+<p>English summary 对照；<code>init.el</code> 为 ≤20 行薄壳，仅设
 <code>custom-file</code> 后 <code>org-babel-load-file</code> 加载
-<code>init.org~；tangle 产物不入源； - 源在 ~modules/emacs/su/~，~default.nix</code>
-walk 递归部署（同现有模式）；
-运行时产物（custom.el、elpaca、eln-cache、roam DB）不入源；</p>
+<code>init.org</code>；tangle 产物不入源；</p>
+<ul>
+<li>源在 <code>modules/emacs/su/</code>，<code>default.nix</code> walk
+递归部署（同现有模式）；</li>
+</ul>
+<p>运行时产物（custom.el、elpaca、eln-cache、roam DB）不入源；</p>
 <ul>
 <li>包来源等级制入 README 审计表，每次引入新包须登记来源与理由；</li>
-<li>~ops.nu~：~emacs-su-restart~；elpaca 首装流程入 README。</li>
+<li><code>ops.nu</code>：<code>emacs-su-restart</code>；elpaca
+首装流程入 README。</li>
 </ul>
 <h3 id="已有产品调研">4. 已有产品调研</h3>
 <h4 id="发行版-starter">4.1 发行版 / starter</h4>
@@ -575,14 +639,14 @@ walk 递归部署（同现有模式）；
 leader/workspaces 键位组织被 R-MIG-03
 继承）、Spacemacs（键位思想已被吸收）、Crafted Emacs / Bedrock（vanilla
 可行性佐证）、rde（声明式理念最近但绑 Guix）、 Nano Emacs（扁平 face
-范本）、Baseline（V：tecosaur 活跃度）。 **结论不变**：目标组合（elpaca
-+ literate 双语 + Logseq 化 journal + pi 双向集成 +
-官方等级制）无现成发行版覆盖。</p>
+范本）、Baseline（V：tecosaur 活跃度）。
+<strong>结论不变</strong>：目标组合（elpaca + literate 双语 + Logseq 化
+journal + pi 双向集成 + 官方等级制）无现成发行版覆盖。</p>
 <h4 id="笔记与排版">4.2 笔记与排版</h4>
 <ul>
-<li>**Logseq**：交互基准；其 journal 时间线 = R-NOTE-13
+<li><strong>Logseq</strong>：交互基准；其 journal 时间线 = R-NOTE-13
 的核心参考；</li>
-<li>**Craft**：视觉层级、卡片式侧栏（R-NOTE-08）、每日笔记体验的参照；</li>
+<li><strong>Craft</strong>：视觉层级、卡片式侧栏（R-NOTE-08）、每日笔记体验的参照；</li>
 </ul>
 <p>非技术栈参考；</p>
 <ul>
@@ -592,16 +656,16 @@ leader/workspaces 键位组织被 R-MIG-03
 </ul>
 <p>org-noter、citar（GitHub 活跃）；</p>
 <ul>
-<li>**中文字体**：Sarasa Mono SC（1:2 等宽 + <strong><strong>多字重 true
-bold</strong></strong> + metrics</li>
+<li><strong>中文字体</strong>：Sarasa Mono SC（1:2 等宽 + <strong>多字重
+true bold</strong> + metrics</li>
 </ul>
 <p>与编程字体对齐的设计目标）/ Maple Mono NF CN（V：nixpkgs 可用性）/
 LXGW WenKai Mono（无 bold，渲染降权）对比实测定夺
 （R-UI-07/10；判据：宽度、字重、metrics、Nerd Font 内置）。</p>
 <h4 id="ai-与-pi-集成面">4.3 AI 与 pi 集成面</h4>
 <ul>
-<li>gptel（事实标准）+ pi 官方 <code>--print~/</code>–mode json~/MCP
-client</li>
+<li>gptel（事实标准）+ pi 官方
+<code>--print</code>/<code>--mode json</code>/MCP client</li>
 </ul>
 <p>（docs 已核实）；</p>
 <ul>
@@ -618,19 +682,19 @@ client</li>
 （C 模块、TUI 嵌套渲染差、与官方等级制不符）。</p>
 <h4 id="fork-评估p2-起更新">4.5 fork 评估（P2 起更新）</h4>
 <ul>
-<li>**已实施（功能性）**：~su-cjk-grid-align.patch~（upstream
+<li><strong>已实施（功能性）</strong>：<code>su-cjk-grid-align.patch</code>（upstream
 emacs-30.2</li>
 </ul>
 <p>基点，xdisp.c 一处 + nsterm.m 一处，~70 行）：跨语言网格对齐的
 根本方案，随 nix 构建注入，nixpkgs 升级时只需重验 apply。 macport
 合并推迟至确有视觉类 patch 需求时。</p>
 <ul>
-<li>**视觉类（不变）**：fork 仅解锁窗口动画、圆角
+<li><strong>视觉类（不变）</strong>：fork 仅解锁窗口动画、圆角
 child-frame、frame</li>
 </ul>
 <p>级毛玻璃；判据：P7 列出 elisp 全通后仍不满意的视觉点，且全部
 属于上述类别才 fork（基点 emacs-macport master、薄 patch、跟 stable
-tag）。*默认不 fork。*</p>
+tag）。<strong>默认不 fork。</strong></p>
 <h3 id="实现思路">5. 实现思路</h3>
 <h4 id="启动管线与-literate-结构">5.1 启动管线与 literate 结构</h4>
 <pre class="mermaid"><code>flowchart TB
@@ -665,12 +729,14 @@ org 源）</h4>
 (defun su-journal-timeline (days) (org-ql-select (su-dailies-files days) …))
 </code></pre>
 <h4 id="nix-集成v2一次切换">5.4 nix 集成（v2：一次切换）</h4>
-<p><code>modules/emacs/default.nix~：移除 doom 部署与 doom 相关注释；新增 ~su/</code>
-walk → <code>~/.config/emacs/~；~services.emacs</code> 直接指向 Su
+<p><code>modules/emacs/default.nix</code>：移除 doom 部署与 doom
+相关注释；新增 <code>su/</code> walk →
+<code>~/.config/emacs/</code>；<code>services.emacs</code> 直接指向 Su
 daemon （secrets wrapper 机制保留，供 gptel 用
-DEEPSEEK<sub>APIKEY</sub>）；ghostty 入 home.nix。~ops.nu~：~doom-sync~
-删除，~emacs-restart~ 改为重启 Su daemon，新增 ~emacs-tangle~（手动批量
-re-tangle 调试用）。</p>
+DEEPSEEK<sub>APIKEY</sub>）；ghostty 入
+home.nix。<code>ops.nu</code>：<code>doom-sync</code>
+删除，<code>emacs-restart</code> 改为重启 Su daemon，新增
+<code>emacs-tangle</code>（手动批量 re-tangle 调试用）。</p>
 <h4 id="分期v2-调整">5.5 分期（v2 调整）</h4>
 <table>
 <thead>
@@ -682,30 +748,31 @@ re-tangle 调试用）。</p>
 <tbody>
 <tr>
 <td>P1</td>
-<td>**Doom 退役 + 切换**：literate 骨架（init.org/early-init/su-core）+
-elpaca + nix 一次切换 + 性能基线</td>
+<td><strong>Doom 退役 + 切换</strong>：literate
+骨架（init.org/early-init/su-core）+ elpaca + nix 一次切换 +
+性能基线</td>
 </tr>
 <tr>
 <td>P2</td>
 <td>UI：Modus + 夜间联动（R-UI-09）+ 自绘 chrome +
-**中文字体与渲染方案实测定案**（R-UI-07/10）+ su-dashboard v1</td>
+<strong>中文字体与渲染方案实测定案</strong>（R-UI-07/10）+ su-dashboard
+v1</td>
 </tr>
 <tr>
 <td>P3</td>
 <td>编辑器核心：evil 全家 + su-leader 键位树 + vertico 栈 + magit +
-<strong><strong>eat/ghostty</strong></strong> + 语言 eglot</td>
+<strong>eat/ghostty</strong> + 语言 eglot</td>
 </tr>
 <tr>
 <td>P4</td>
 <td>AI：su-ai-chat（gptel + pi 双通道）+ su-pi print/stream +
-<strong><strong>emacs-mcp 反向桥</strong></strong> +
-<strong><strong>首批五枚 skills</strong></strong></td>
+<strong>emacs-mcp 反向桥</strong> + <strong>首批五枚
+skills</strong></td>
 </tr>
 <tr>
 <td>P5</td>
-<td>笔记：库重构导入 + <strong><strong>su-journal
-时间线</strong></strong> + Logseq 交互矩阵（R-NOTE-01..12,14）+
-org-noter/citar</td>
+<td>笔记：库重构导入 + <strong>su-journal 时间线</strong> + Logseq
+交互矩阵（R-NOTE-01..12,14）+ org-noter/citar</td>
 </tr>
 <tr>
 <td>P6</td>
@@ -754,13 +821,13 @@ org-noter/citar</td>
 </tr>
 <tr>
 <td>O6</td>
-<td><code>~Maple Mono NF CN 可用性~</code> **已关闭（P2）**：nixpkgs
-无此包，出局；Sarasa 定案</td>
+<td><del>Maple Mono NF CN 可用性</del>
+<strong>已关闭（P2）</strong>：nixpkgs 无此包，出局；Sarasa 定案</td>
 <td>—</td>
 </tr>
 <tr>
 <td>O8</td>
-<td><code>~中文 true bold 落地~</code> **已关闭（P2）**：Sarasa
+<td><del>中文 true bold 落地</del> <strong>已关闭（P2）</strong>：Sarasa
 全字重齐备（含 true Bold/SemiBold），中文粗体无 synthetic 溢出；LXGW（无
 bold）出局</td>
 <td>—</td>
@@ -776,11 +843,11 @@ bold）出局</td>
 <ul>
 <li>§3 各表逐条验收 + R-DUAL-05 ssh 冒烟清单；</li>
 <li>性能预算报告归档；夜间模式联动录屏/截图；</li>
-<li>**journal 时间线交互清单逐键验收**（R-NOTE-13）；</li>
+<li><strong>journal 时间线交互清单逐键验收</strong>（R-NOTE-13）；</li>
 <li>pi 反向桥闭环演示：pi 会话内通过 MCP 完成一次「读取 buffer → 修改
 →</li>
 </ul>
-<p>用户确认」；skill 演示：~su-emacs-notes~ 在 pi
+<p>用户确认」；skill 演示：<code>su-emacs-notes</code> 在 pi
 内完成一次跨库笔记检索；</p>
 <ul>
 <li>包审计表审计通过（无等级制外引入）。</li>
@@ -794,7 +861,8 @@ bold）出局</td>
 </ul>
 <p>已全部纳入 FIX-A/FIX-B 修复批次；</p>
 <ul>
-<li>裁决补记：*envrc*（NonGNU ELPA）加入 R-PERF-02 白名单——Doom</li>
+<li>裁决补记：<strong>envrc</strong>（NonGNU ELPA）加入 R-PERF-02
+白名单——Doom</li>
 </ul>
 <p>现役 direnv 能力平移，等级制合规；org-modern 经查属 §4.2 渲染件
 清单既定项（复核误报，登记即可）；</p>
@@ -807,11 +875,36 @@ bold）出局</td>
 </ul>
 <p>（tui 模块），未随本批。</p>
 </div>
-</article><section class="backlinks"><h2>反向链接</h2><ul><li><a href="/notes/org-强调标记-cjk-边界-双机制与修复.html">org 强调标记 CJK 边界：双机制与修复</a></li><li><a href="/notes/emacs-daemon-tty-truecolor-只在-daemon-启动时生效.html">Emacs daemon TTY truecolor 只在 daemon 启动时生效</a></li><li><a href="/notes/org-ql-冷扫延迟爬升-根因与治理-2026-11-12.html">org-ql 冷扫延迟爬升：根因与治理（2026-11-12）</a></li></ul></section>
+</article><section class="backlinks" aria-labelledby="backlinks-title">
+<h2 id="backlinks-title" class="label">反向链接<span class="count">3</span></h2>
+<ul class="backlink-list"><li><a href="/notes/org-强调标记-cjk-边界-双机制与修复.html">org 强调标记 CJK 边界：双机制与修复</a><span class="meta">2026-12-29 · AREA</span></li><li><a href="/notes/emacs-daemon-tty-truecolor-只在-daemon-启动时生效.html">Emacs daemon TTY truecolor 只在 daemon 启动时生效</a><span class="meta">2026-12-29 · AREA</span></li><li><a href="/notes/org-ql-冷扫延迟爬升-根因与治理-2026-11-12.html">org-ql 冷扫延迟爬升：根因与治理（2026-11-12）</a><span class="meta">2026-12-29 · AREA</span></li></ul>
+</section>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

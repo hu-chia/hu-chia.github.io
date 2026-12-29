@@ -1,33 +1,66 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>nix 产物接线验证：store mtime 不可靠与 flake 求值法 · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="tech,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#%E7%BB%93%E8%AE%BA">结论</a></li><li class="toc-l1"><a href="#%E9%AA%8C%E8%AF%81%E6%96%B9%E6%B3%95">验证方法</a></li><li class="toc-l2"><a href="#flake-%E6%B1%82%E5%80%BC%E9%A6%96%E9%80%89%E4%B8%8D%E4%BE%9D%E8%B5%96%E9%83%A8%E7%BD%B2%E7%8A%B6%E6%80%81">flake 求值（首选，不依赖部署状态）</a></li><li class="toc-l2"><a href="#darwin-system-%E9%97%AD%E5%8C%85%E8%BF%BD%E8%B8%AA">darwin system 闭包追踪</a></li><li class="toc-l1"><a href="#%E5%85%B3%E8%81%94">关联</a></li><li class="toc-l1"><a href="#%E6%9D%A5%E6%BA%90">来源</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">6</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#%E7%BB%93%E8%AE%BA">结论</a></li><li class="toc-l1"><a href="#%E9%AA%8C%E8%AF%81%E6%96%B9%E6%B3%95">验证方法</a></li><li class="toc-l2"><a href="#flake-%E6%B1%82%E5%80%BC%E9%A6%96%E9%80%89%E4%B8%8D%E4%BE%9D%E8%B5%96%E9%83%A8%E7%BD%B2%E7%8A%B6%E6%80%81">flake 求值（首选，不依赖部署状态）</a></li><li class="toc-l2"><a href="#darwin-system-%E9%97%AD%E5%8C%85%E8%BF%BD%E8%B8%AA">darwin system 闭包追踪</a></li><li class="toc-l1"><a href="#%E5%85%B3%E8%81%94">关联</a></li><li class="toc-l1"><a href="#%E6%9D%A5%E6%BA%90">来源</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.385Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 1 分钟</span></p>
 <h1 data-pagefind-meta="title">nix 产物接线验证：store mtime 不可靠与 flake 求值法</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.135Z">2026-12-29</time><a class="tag" href="/tags.html#tag-tech">tech</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-tech">#tech</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><h2 id="结论">结论</h2>
 <p>验证「flake 配置改动是否真的接进了构建产物」时，禁止用 <code
 class="verbatim">ls -dt /nix/store/*</code> 找「最新产物」——nix store
@@ -64,8 +97,8 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="
 <p><code
 class="verbatim">nix build .#darwinConfigurations.&lt;host&gt;.system --print-out-paths</code>
 后从 system 闭包（activate 脚本 / sw / user 树）grep store
-路径引用逐层追。 home.packages 产物不在 system =sw/bin=，经 home-manager
-环境引用。</p>
+路径引用逐层追。 home.packages 产物不在 system <code
+class="verbatim">sw/bin</code>，经 home-manager 环境引用。</p>
 <h2 id="关联">关联</h2>
 <ul>
 <li>Darwin 环境工作台——本方法论产生于 2026-10-29「Wiki
@@ -76,10 +109,32 @@ class="verbatim">nix build .#darwinConfigurations.&lt;host&gt;.system --print-ou
 部署验收），daily：dailies/2026-10-29.org。</p>
 </div>
 </article>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>

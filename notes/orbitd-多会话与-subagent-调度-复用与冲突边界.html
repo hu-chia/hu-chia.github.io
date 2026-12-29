@@ -1,59 +1,92 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light" data-theme-pref="auto">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>orbitd 多会话与 subagent 调度：复用与冲突边界 · Hu&#39;s Wiki</title>
+  <script>
+    // 主题初始化：在首次绘制前把 data-theme 解析为显式 light/dark，避免闪烁。
+    // localStorage['wiki-theme'] 为 'light' | 'dark' 时持久生效，否则跟随系统。
+    (function () {
+      var root = document.documentElement;
+      var pref = null;
+      try { pref = localStorage.getItem('wiki-theme'); } catch (e) {}
+      var explicit = pref === 'light' || pref === 'dark';
+      var dark = explicit ? pref === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      root.setAttribute('data-theme', dark ? 'dark' : 'light');
+      root.setAttribute('data-theme-pref', explicit ? pref : 'auto');
+    })();
+  </script>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/app.js" defer></script>
-  
+  <meta name="date" content="2026-12-29" data-pagefind-meta="date">
+  <meta name="wiki-type" content="area" data-pagefind-meta="type">
+  <meta name="keywords" content="darwin,area" data-pagefind-meta="tags">
 </head>
-<body>
+<body class="page-note">
+  <a class="skip-link" href="#main">跳到正文</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="site-title" href="/">Hu&#39;s Wiki</a>
       <nav class="site-nav" aria-label="主导航">
         <a href="/">首页</a>
+        <a href="/notes.html" aria-current="page">全部</a>
         <a href="/tags.html">标签</a>
         <a href="/graph.html">图谱</a>
         <a href="/legacy/index.html">旧笔记</a>
       </nav>
-      <div class="search" role="search">
-        <input id="search-input" type="search" placeholder="搜索 Wiki…" autocomplete="off" aria-label="搜索">
-        <div id="search-results" class="search-results" hidden></div>
+      <div class="header-actions">
+        <button type="button" class="search-trigger" id="search-trigger" aria-haspopup="dialog" aria-controls="search-modal" title="搜索笔记">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>搜索</span>
+          <kbd class="kbd" data-kbd>⌘K</kbd>
+        </button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="切换主题" title="切换明暗主题">
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
       </div>
     </div>
   </header>
-  <main class="page">
-    <article class="note" data-pagefind-body>
+  <main id="main" class="page">
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+<div class="note-layout has-toc">
+<aside class="toc-side"><nav class="toc" aria-label="目录"><p class="toc-title">目录</p><ol class="toc-list"><li class="toc-l1"><a href="#orbitd-%E5%A4%9A%E4%BC%9A%E8%AF%9D%E4%B8%8E-subagent-%E8%B0%83%E5%BA%A6%E5%A4%8D%E7%94%A8%E4%B8%8E%E5%86%B2%E7%AA%81%E8%BE%B9%E7%95%8C">orbitd 多会话与 subagent 调度：复用与冲突边界</a></li><li class="toc-l2"><a href="#tldr">TL;DR</a></li><li class="toc-l2"><a href="#subagent-%E7%9A%84%E6%89%A7%E8%A1%8C%E6%A8%A1%E5%9E%8B">subagent 的执行模型</a></li><li class="toc-l2"><a href="#%E5%A4%8D%E7%94%A8%E7%9F%A9%E9%98%B5">复用矩阵</a></li><li class="toc-l2"><a href="#%E5%86%B2%E7%AA%81%E7%82%B9stdio-lsp-%E5%8D%95%E8%BF%9E%E6%8E%A5%E7%8B%AC%E5%8D%A0">冲突点：stdio-LSP 单连接独占</a></li><li class="toc-l2"><a href="#%E5%9C%BA%E6%99%AF%E9%80%9F%E6%9F%A5">场景速查</a></li><li class="toc-l2"><a href="#%E5%AE%9E%E6%93%8D%E5%BB%BA%E8%AE%AE">实操建议</a></li><li class="toc-l2"><a href="#%E5%8F%82%E8%80%83">参考</a></li></ol></nav></aside>
+<div class="note-main">
+<details class="toc-mobile"><summary><span>目录</span><span class="count">8</span></summary><ol class="toc-list"><li class="toc-l1"><a href="#orbitd-%E5%A4%9A%E4%BC%9A%E8%AF%9D%E4%B8%8E-subagent-%E8%B0%83%E5%BA%A6%E5%A4%8D%E7%94%A8%E4%B8%8E%E5%86%B2%E7%AA%81%E8%BE%B9%E7%95%8C">orbitd 多会话与 subagent 调度：复用与冲突边界</a></li><li class="toc-l2"><a href="#tldr">TL;DR</a></li><li class="toc-l2"><a href="#subagent-%E7%9A%84%E6%89%A7%E8%A1%8C%E6%A8%A1%E5%9E%8B">subagent 的执行模型</a></li><li class="toc-l2"><a href="#%E5%A4%8D%E7%94%A8%E7%9F%A9%E9%98%B5">复用矩阵</a></li><li class="toc-l2"><a href="#%E5%86%B2%E7%AA%81%E7%82%B9stdio-lsp-%E5%8D%95%E8%BF%9E%E6%8E%A5%E7%8B%AC%E5%8D%A0">冲突点：stdio-LSP 单连接独占</a></li><li class="toc-l2"><a href="#%E5%9C%BA%E6%99%AF%E9%80%9F%E6%9F%A5">场景速查</a></li><li class="toc-l2"><a href="#%E5%AE%9E%E6%93%8D%E5%BB%BA%E8%AE%AE">实操建议</a></li><li class="toc-l2"><a href="#%E5%8F%82%E8%80%83">参考</a></li></ol></details>
+<article class="note" data-pagefind-body>
+<header class="note-header">
+<p class="eyebrow"><span class="eyebrow-type">AREA</span><span aria-hidden="true">·</span><time datetime="2026-12-29T10:42:07.386Z">2026-12-29</time><span aria-hidden="true">·</span><span>约 4 分钟</span></p>
 <h1 data-pagefind-meta="title">orbitd 多会话与 subagent 调度：复用与冲突边界</h1>
-<div class="note-meta"><time datetime="2026-12-29T08:29:55.136Z">2026-12-29</time><a class="tag" href="/tags.html#tag-darwin">darwin</a><a class="tag" href="/tags.html#tag-area">area</a></div>
+<div class="note-tags" aria-label="标签"><a class="tag" href="/tags.html#tag-darwin">#darwin</a><a class="tag" href="/tags.html#tag-area">#area</a></div>
+</header>
 <div class="note-body"><h2 id="orbitd-多会话与-subagent-调度复用与冲突边界">orbitd 多会话与
 subagent 调度：复用与冲突边界</h2>
 <p>&gt; 面向未来 agent 的调研笔记。orbitd 侧架构见
-~modules/orbit/README.md~，本笔记只补 &gt; README 没专门讲的「pi
-subagent / 多 pi 进程同时连同一 orbitd」时的复用与冲突边界。 &gt;
-涉及代码时引用本仓库源码行号。</p>
+<code>modules/orbit/README.md</code>，本笔记只补 &gt; README
+没专门讲的「pi subagent / 多 pi 进程同时连同一
+orbitd」时的复用与冲突边界。 &gt; 涉及代码时引用本仓库源码行号。</p>
 <h3 id="tldr">TL;DR</h3>
 <ul>
-<li>subagent 子进程**能复用同一个 orbitd daemon** 和 *MCP
-worker*（serena/CRG）。</li>
-<li>**stdio-LSP
-worker（typescript/omnisharp/jdtls/svelte）是单连接独占**：同
+<li>subagent 子进程<strong>能复用同一个 orbitd daemon</strong> 和
+<strong>MCP worker</strong>（serena/CRG）。</li>
+<li><strong>stdio-LSP
+worker（typescript/omnisharp/jdtls/svelte）是单连接独占</strong>：同
 project<sub>root</sub></li>
 </ul>
 <p>下父会话与 subagent、或多个 parallel subagent 同时用同一 LSP
 worker，第二个连接会被 orbitd 直接拒断。需要并发语义分析时优先走
 MCP（serena）。</p>
 <ul>
-<li>会话文件层面零冲突：subagent 用 ~–no-session~。</li>
+<li>会话文件层面零冲突：subagent 用 <code>--no-session</code>。</li>
 <li>文件编辑层面无跨进程协调：parallel subagent 同时改同一文件是
 subagent 通用问题，</li>
 </ul>
 <p>与 orbitd 无关。</p>
 <h3 id="subagent-的执行模型">subagent 的执行模型</h3>
 <p><code>subagent</code>
-工具（~~/.pi/agent/extensions/subagent/index.ts~）通过
+工具（<code>~/.pi/agent/extensions/subagent/index.ts</code>）通过
 <code>spawn</code> 起独立 <code>pi</code> 子进程：</p>
 <pre class="example"><code>const proc = spawn(invocation.command, invocation.args, {
 cwd: cwd ?? defaultCwd, shell: false,
@@ -63,42 +96,46 @@ args = [&quot;--mode&quot;, &quot;json&quot;, &quot;-p&quot;, &quot;--no-session
 </code></pre>
 <p>关键后果：</p>
 <ol>
-<li>*不传 <code>env</code> → 子进程继承父进程全部环境*，包括
-~PI<sub>ORBITSERVICES</sub>~、</li>
+<li><strong>不传 <code>env</code> →
+子进程继承父进程全部环境</strong>，包括
+<code>PI_ORBIT_SERVICES</code>、</li>
 </ol>
-<p><code>PI_ORBIT_PROFILE_PATH~、~PI_ORBIT_SERENA_LSP_URL</code>
+<p><code>PI_ORBIT_PROFILE_PATH</code>、<code>PI_ORBIT_SERENA_LSP_URL</code>
 等。</p>
 <ol>
-<li>*<code>--no-session</code> →
-不读写会话文件*，会话文件层面无冲突。</li>
-<li>子进程走
-<code>DefaultResourceLoader~，会加载 ~~/.pi/agent/extensions/</code>
-下的</li>
+<li><strong><code>--no-session</code> →
+不读写会话文件</strong>，会话文件层面无冲突。</li>
+<li>子进程走 <code>DefaultResourceLoader</code>，会加载
+<code>~/.pi/agent/extensions/</code> 下的</li>
 </ol>
-<p><code>orbit.ts</code> /
-<code>orbit-lsp.ts~（本仓库源在 ~modules/pi/extensions/~），因此 ~lsp_*</code>
-/ <code>mcp</code> 工具在子进程同样可用——**除非 agent frontmatter 的
+<p><code>orbit.ts</code> / <code>orbit-lsp.ts</code>（本仓库源在
+<code>modules/pi/extensions/</code>），因此 <code>lsp_*</code> /
+<code>mcp</code> 工具在子进程同样可用——**除非 agent frontmatter 的
 <code>tools</code> 白名单排除了它们**。</p>
 <h3 id="复用矩阵">复用矩阵</h3>
-<p>orbitd 是单例 daemon（launchd
-<code>org.hujia.orbitd~，control socket ~~/.cache/orbit/control.sock~）。worker 按 ~worker_key = (service_id, project_root)</code>
-复用（~modules/orbit/orbitd.py:269~ <code>worker_key~、</code>:419~
-<code>ensure_worker~）， ~project_root</code> 由 <code>jj root</code> /
-git root / 构建文件 / cwd 判定，~project<sub>key</sub> = sha256(root)~
-（~:78~）。所以：</p>
+<p>orbitd 是单例 daemon（launchd <code>org.hujia.orbitd</code>，control
+socket <code>~/.cache/orbit/control.sock</code>）。worker 按
+<code>worker_key = (service_id, project_root)</code>
+复用（<code>modules/orbit/orbitd.py:269</code>
+<code>worker_key</code>、<code>:419</code>
+<code>ensure_worker</code>）， <code>project_root</code> 由
+<code>jj root</code> / git root / 构建文件 / cwd
+判定，<code>project_key = sha256(root)</code>
+（<code>:78</code>）。所以：</p>
 <ul>
-<li>**descriptor 文件 <code>pi-&lt;pid&gt;.json</code> 是 per-pi-process
-的**（已验证：当前会话</li>
+<li><strong>descriptor 文件 <code>pi-&lt;pid&gt;.json</code> 是
+per-pi-process 的</strong>（已验证：当前会话</li>
 </ul>
-<p>~PI<sub>ORBITSERVICES</sub>=…/pi-42250.json~，42250 就是当前 pi
+<p><code>PI_ORBIT_SERVICES=.../pi-42250.json</code>，42250 就是当前 pi
 pid），但其中记录的 endpoint port 指向按 project<sub>root</sub>
 共享的同一 worker。</p>
 <ul>
-<li>父子进程各自建独立 TCP socket，*不共享句柄*，但连到同一 worker
-port。</li>
+<li>父子进程各自建独立 TCP
+socket，<strong>不共享句柄</strong>，但连到同一 worker port。</li>
 </ul>
-<p>分协议看（catalog 见 ~~/.config/orbit/catalog.json~，定义在
-~modules/orbit/catalog.nix~）：</p>
+<p>分协议看（catalog 见
+<code>~/.config/orbit/catalog.json</code>，定义在
+<code>modules/orbit/catalog.nix</code>）：</p>
 <table>
 <thead>
 <tr>
@@ -110,30 +147,31 @@ port。</li>
 </thead>
 <tbody>
 <tr>
-<td>`process-http`（MCP Streamable HTTP）</td>
-<td>`serena-lsp`、`code-review-graph`</td>
-<td>`proxy<sub>connection</sub>` 为每个客户端开独立 upstream
-TCP（`orbitd.py:614`）</td>
+<td><code>process-http</code>（MCP Streamable HTTP）</td>
+<td><code>serena-lsp</code>、<code>code-review-graph</code></td>
+<td><code>proxy_connection</code> 为每个客户端开独立 upstream
+TCP（<code>orbitd.py:614</code>）</td>
 <td>✅ 可并发共享同一 worker</td>
 </tr>
 <tr>
-<td>`process-stdio-to-tcp`（LSP）</td>
-<td>`typescript-language-server`、`omnisharp`、`jdtls`、`svelte-language-server`</td>
-<td>`bridge<sub>connection</sub>` 单连接独占（见下）</td>
+<td><code>process-stdio-to-tcp</code>（LSP）</td>
+<td><code>typescript-language-server</code>、<code>omnisharp</code>、<code>jdtls</code>、<code>svelte-language-server</code></td>
+<td><code>bridge_connection</code> 单连接独占（见下）</td>
 <td>❌ 单连接独占</td>
 </tr>
 </tbody>
 </table>
 <h3 id="冲突点stdio-lsp-单连接独占">冲突点：stdio-LSP 单连接独占</h3>
 <p><code>modules/orbit/orbitd.py:603</code>
-~bridge<sub>connection</sub>~：</p>
+<code>bridge_connection</code>：</p>
 <div class="sourceCode" id="cb2"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> bridge_connection(<span class="va">self</span>, worker, reader, writer):</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> worker.connections:          <span class="co"># 已有客户端连着</span></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>writer.close()              <span class="co"># 直接拒绝第二个</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="cf">await</span> writer.wait_closed()</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="cf">return</span></span></code></pre></div>
-<p>且 <code>forward_connection</code> 结尾（~orbitd.py:703-707~）：</p>
+<p>且 <code>forward_connection</code>
+结尾（<code>orbitd.py:703-707</code>）：</p>
 <div class="sourceCode" id="cb3"><pre
 class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># A stdio LSP stream represents exactly one client session. Closing</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co"># its TCP side must therefore close child stdin and terminate the</span></span>
@@ -146,13 +184,15 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a hr
 LSP child 严格只服务一个 TCP client session，client 断开即停止
 child。</p>
 <p>叠加 <code>modules/pi/extensions/orbit-lsp.ts</code>
-的**进程内长连接缓存**：</p>
+的<strong>进程内长连接缓存</strong>：</p>
 <pre class="example"><code>const connections = new Map&lt;string, LspConnection&gt;();  // 按 serviceId:host:port 缓存
 pi.on(&quot;session_shutdown&quot;, () =&gt; { for (const v of connections.values()) v.close(); ... });
 </code></pre>
-<p>→ **父会话只要调用过一次
-<code>lsp_*~，这条 TCP 连接就缓存到 session 结束才关**。这期间 任何 subagent 子进程再连同一 LSP worker，会被 orbitd 立即 close，子进程 ~initialize</code>
-请求收到 <code>LSP connection closed</code> 而失败。</p>
+<p>→ <strong><strong>父会话只要调用过一次 <code>lsp_*</code>，这条 TCP
+连接就缓存到 session 结束才关</strong></strong>。这期间 任何 subagent
+子进程再连同一 LSP worker，会被 orbitd 立即 close，子进程
+<code>initialize</code> 请求收到 <code>LSP connection closed</code>
+而失败。</p>
 <h3 id="场景速查">场景速查</h3>
 <table>
 <thead>
@@ -163,8 +203,8 @@ pi.on(&quot;session_shutdown&quot;, () =&gt; { for (const v of connections.value
 </thead>
 <tbody>
 <tr>
-<td>父会话用过 `lsp<sub>*</sub>` + subagent 也用
-`lsp<sub>*</sub>`（同语言）</td>
+<td>父会话用过 <code>lsp_*</code> + subagent 也用
+<code>lsp_*</code>（同语言）</td>
 <td>❌ 子进程连不上，工具报错</td>
 </tr>
 <tr>
@@ -172,56 +212,60 @@ pi.on(&quot;session_shutdown&quot;, () =&gt; { for (const v of connections.value
 <td>❌ 第一个独占，其余被拒</td>
 </tr>
 <tr>
-<td>chain 串行 subagent 用 `lsp<sub>*</sub>`</td>
+<td>chain 串行 subagent 用 <code>lsp_*</code></td>
 <td>⚠️ 功能正常；前一个退出后 worker
 销毁，后一个重新冷启动（有延迟）</td>
 </tr>
 <tr>
-<td>父/子/多子用 `mcp` 工具（serena/CRG）</td>
+<td>父/子/多子用 <code>mcp</code> 工具（serena/CRG）</td>
 <td>✅ 多连接并发共享</td>
 </tr>
 <tr>
 <td>任意 subagent 与会话文件</td>
-<td>✅ `–no-session`，无冲突</td>
+<td>✅ <code>--no-session</code>，无冲突</td>
 </tr>
 <tr>
 <td>parallel subagent 同时 edit 同一文件</td>
-<td>❌ 跨进程无协调（非 orbitd 问题，`withFileMutationQueue`
+<td>❌ 跨进程无协调（非 orbitd 问题，<code>withFileMutationQueue</code>
 只串行化单进程内写入）</td>
 </tr>
 </tbody>
 </table>
 <h3 id="实操建议">实操建议</h3>
 <ol>
-<li>*默认基本无感*：示例 <code>scout~/~planner~/~reviewer</code> 的
+<li><strong>默认基本无感</strong>：示例
+<code>scout</code><em><code>planner</code></em><code>reviewer</code> 的
 <code>tools</code> 白名单是</li>
 </ol>
-<p><code>read, grep, find, ls, bash~，不含 ~lsp_*~/~mcp~；~worker</code>
+<p><code>read, grep, find, ls, bash</code>，不含
+<code>lsp_*</code>/<code>mcp</code>；<code>worker</code>
 虽不限制工具，但 LSP 是同步请求驱动、无后台占用，只要不和父会话 LSP
 长连接时间窗重叠就不会撞上。</p>
 <ol>
-<li>*需要 subagent 做语义分析时优先走 MCP（serena）*：~process-http~
-并发安全，</li>
+<li><strong>需要 subagent 做语义分析时优先走
+MCP（serena）</strong>：<code>process-http</code> 并发安全，</li>
 </ol>
 <p>父子/多子可同时复用同一 worker 进程和索引。</p>
 <ol>
-<li>**若必须让 subagent 用 ~lsp<sub>*</sub>~**：
+<li><strong><strong>若必须让 subagent 用
+<code>lsp_*</code></strong></strong>：
 <ul>
-<li>用 **chain 串行**而非 parallel，避免并发抢连接；</li>
-<li>或在 agent frontmatter 显式排除 ~lsp<sub>*</sub>~，改用
-~mcp~/~grep~/~read~；</li>
-<li>父会话若已用过 ~lsp<sub>*</sub>~，在该轮 subagent 期间不要再并发触发
-LSP（pi 的 LSP 工具</li>
+<li>用 <strong>chain 串行</strong>而非 parallel，避免并发抢连接；</li>
+<li>或在 agent frontmatter 显式排除 <code>lsp_*</code>，改用
+<code>mcp</code><em><code>grep</code></em><code>read</code>；</li>
+<li>父会话若已用过 <code>lsp_*</code>，在该轮 subagent
+期间不要再并发触发 LSP（pi 的 LSP 工具</li>
 </ul></li>
 </ol>
 <p>是同步的，父在等 subagent 期间不会自发发请求，主要风险是 parallel
 多子）。</p>
 <ol>
-<li>*descriptor 堆积*：~~/.cache/orbit/descriptors/~ 下每个 pi
+<li><strong>descriptor
+堆积</strong>：<code>~/.cache/orbit/descriptors/</code> 下每个 pi
 进程留一份</li>
 </ol>
-<p><code>pi-&lt;pid&gt;.json~（subagent 子进程也会新增），不致冲突但会累积，~orbitd gc</code>
-可清理。</p>
+<p><code>pi-&lt;pid&gt;.json</code>（subagent
+子进程也会新增），不致冲突但会累积，<code>orbitd gc</code> 可清理。</p>
 <ol>
 <li>端点自愈（2026-11-17 落地，darwin 仓 35b8137+41b5d04）：launcher
 ensure 传 –descriptor 后，orbitd 在 worker 换端口（指纹替换重建 / crash
@@ -242,28 +286,51 @@ serena MCP 死亡不自愈，为遗留工作台 TODO。</li>
 <h3 id="参考">参考</h3>
 <ul>
 <li><code>modules/orbit/orbitd.py:603</code>
-~bridge<sub>connection</sub>~（stdio 单连接独占）</li>
+<code>bridge_connection</code>（stdio 单连接独占）</li>
 <li><code>modules/orbit/orbitd.py:703-707</code> stdio 断开即销毁
 worker</li>
 <li><code>modules/orbit/orbitd.py:269</code>
-<code>worker_key~、</code>:419~ <code>ensure_worker~、</code>:78~
+<code>worker_key</code>、<code>:419</code>
+<code>ensure_worker</code>、<code>:78</code>
 <code>project_key</code></li>
 <li><code>modules/orbit/README.md:12</code> 单客户端 stdio-to-TCP
 桥说明</li>
 <li><code>modules/pi/extensions/orbit-lsp.ts</code>
 <code>connections</code> Map +
-~session<sub>shutdown</sub>~（进程内长连接缓存）</li>
+<code>session_shutdown</code>（进程内长连接缓存）</li>
 <li><code>~/.pi/agent/extensions/subagent/index.ts</code>
-<code>spawn</code> 参数（~–no-session~、不传 env）</li>
+<code>spawn</code> 参数（<code>--no-session</code>、不传 env）</li>
 <li><code>~/.config/orbit/catalog.json</code> 服务 scope 与 endpoint
 kind</li>
 </ul>
 </div>
 </article>
+</div>
+</div>
   </main>
   <footer class="site-footer">
-    <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    <div class="footer-inner">
+      <span>org-roam 笔记 · Pandoc / Ninja / Gitleaks · 只读发布</span>
+    </div>
   </footer>
+
+  <div class="search-modal" id="search-modal" hidden>
+    <div class="search-backdrop" data-search-close></div>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="search-title">
+      <h2 id="search-title" class="sr-only">搜索笔记</h2>
+      <div class="search-bar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="search" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="搜索笔记标题与正文…" aria-label="搜索笔记">
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果"></div>
+      <div class="search-foot" aria-hidden="true">
+        <span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> 选择</span>
+        <span><kbd class="kbd">↵</kbd> 打开</span>
+        <span><kbd class="kbd">Esc</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
   
 </body>
 </html>
